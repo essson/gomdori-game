@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>곰돌이와 함께</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 차분한 그림책. 겁주지 않는다.
+   IDEA: 곰 친구가 읽어 주는 그림책 한 장 한 장.
+   PICTURE: 왼쪽 큰 그림(곰돌이 또는 몸속 장면), 오른쪽 말풍선과 큰 버튼.
+   COLOUR and TYPE: 하늘색 바탕, 꿀색 곰, 산호색 버튼. 제목 Jua, 본문 Gowun Dodum.
+   LAYOUT: 넓은 화면은 그림|말풍선 두 칸, 600px 아래는 위아래로. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#bfe6ff,#14203a);--card:light-dark(#ffffff,#1f2d4d);--ink:light-dark(#2b2340,#f2eefc);--soft:light-dark(#5b5470,#b9b3cf);
+  --scene:light-dark(#eef8ff,#24365c);--plate:light-dark(#ffe9cf,#31456f);--grid:light-dark(#cfe3f2,#34486f);--lbl:light-dark(#4a4360,#d9d3ee);
+  --accent:#ff7a59;--accent-d:#e65f3d;--mint:#3fb39b;--honey:#d9954a;--honey-d:#b8763a;--cream:#fbe7c6;--scarf:#3fb39b;--bear-ink:#3b2a20;
+  --fac:light-dark(#ffd9a6,#e7b77a);--fac-d:light-dark(#e8a86a,#c98b4d);--sticker:light-dark(#fff7d6,#33466e);
+  --cell:light-dark(#d9f2d2,#2f5a46);--tube:light-dark(#ffd3cb,#6b3f4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,button,.brand,.num{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+button{font-size:19px;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:4px solid var(--mint);outline-offset:3px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px);position:sticky;top:0;z-index:2;background:var(--bg)}
+.brand{font-size:22px}
+.ghost{background:var(--card);border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-size:16px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--card);opacity:.7}
+.dots i.past{background:var(--mint);opacity:1}.dots i.now{background:var(--accent);opacity:1;transform:scale(1.3)}
+main{max-width:1180px;margin:0 auto;padding:8px max(4vw,14px) 40px}
+/* 홈 */
+.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,4vw,48px);align-items:center;padding:12px 0 28px}
+.hero-art{background:var(--card);border-radius:32px;padding:clamp(16px,3vw,36px);display:grid;place-items:center}
+.hero-art svg{width:min(100%,360px);height:auto}
+h1{font-size:clamp(38px,6vw,56px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.lead{font-size:19px;color:var(--soft);margin:0 0 22px}
+.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stage{background:var(--card);border-radius:24px;padding:18px 18px 16px}
+.stage .num{margin:0;color:var(--accent);font-size:17px}
+.stage h2{margin:2px 0 14px;font-size:25px;line-height:1.15}
+.stage.locked{opacity:.65}
+.got{margin:8px 0 0;font-size:15px;color:var(--mint)}
+.go{background:var(--accent);color:#fff;border:0;border-radius:18px;padding:14px 22px;min-height:56px;width:100%;box-shadow:0 4px 0 var(--accent-d)}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accent-d)}
+.go:disabled{background:var(--grid);color:var(--soft);box-shadow:none;cursor:default}
+.book{background:var(--card);border-radius:32px;padding:22px clamp(16px,3vw,32px)}
+.book h2{margin:0;font-size:28px}.hint{margin:2px 0 14px;color:var(--soft);font-size:16px}
+.slots{display:flex;gap:18px;flex-wrap:wrap}
+.slot{width:170px;height:196px;border-radius:24px;display:grid;place-items:center;text-align:center}
+.slot.full{background:none;border:0;padding:0}.slot.full svg{width:100%;height:100%}
+.slot.empty{border:3px dashed var(--grid);color:var(--soft);font-size:15px;padding:16px}
+.learned{font-size:20px;min-height:1.6em;margin:14px 0 0}
+.note{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px) 40px;color:var(--soft);font-size:14px}
+.note p{margin:6px 0}
+.link{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;min-height:0}
+/* 플레이 */
+.play{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(14px,3vw,32px);align-items:start;padding-top:8px}
+.art{background:var(--card);border-radius:32px;padding:clamp(10px,2vw,22px);display:grid;place-items:center;aspect-ratio:4/3}
+.art svg{width:100%;height:100%;max-height:520px}
+.art svg.bear,.art svg.sticker{width:auto;max-width:100%}
+.side{display:flex;flex-direction:column;gap:16px}
+.bubble{background:var(--card);border-radius:28px;padding:20px 24px;font-size:clamp(20px,2.2vw,24px);line-height:1.55;position:relative}
+.bubble::before{content:"";position:absolute;left:-12px;top:34px;border:12px solid transparent;border-right-color:var(--card);border-left:0}
+.bubble p{margin:0}.bubble p+p{margin-top:10px}
+.bubble.star{outline:4px solid #ffcf3f}
+.bubble.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.97);opacity:.4}}
+.actions{display:flex;flex-direction:column;gap:10px}
+.actions:has(.chip){flex-direction:row;flex-wrap:wrap}
+.actions .chip{flex:1 1 120px}.actions>.go{flex-basis:100%}
+.opt{background:var(--card);border:3px solid transparent;border-radius:18px;padding:12px 18px;min-height:56px;text-align:start}
+.opt:hover:not(:disabled){border-color:var(--mint)}
+.opt.seen{border-color:var(--mint)}
+.opt.tried{opacity:.5;text-decoration:line-through;text-decoration-thickness:1px}
+.opt:disabled{cursor:default}
+.wait{color:var(--soft);margin:6px 4px}
+.nameform label{display:block;font-size:16px;color:var(--soft);margin-bottom:6px}
+.nameform .row{display:flex;gap:10px}
+.nameform input{flex:1;font:inherit;font-size:20px;padding:12px 16px;border-radius:16px;border:3px solid var(--grid);background:var(--card);color:var(--ink);min-height:56px}
+.nameform .go{width:auto;flex:none}
+/* 그림 */
+.lbl{fill:var(--lbl);font-family:"Gowun Dodum",sans-serif}.lbl.soft{fill:var(--soft)}.lbl.strong{font-family:Jua,sans-serif}
+.zz{fill:var(--soft);font-family:Jua,sans-serif;font-size:20px}
+.sugar-dot{fill:#ffc531;stroke:#d99a00;stroke-width:2}
+.tube{fill:var(--tube)}
+.dish{cursor:pointer;transition:transform .3s;transform-box:fill-box;transform-origin:center}.dish.tapped{transform:scale(.9)}
+.mover{transition:transform .9s cubic-bezier(.4,0,.2,1)}
+.drift{animation:drift 2.4s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(18px)}}
+.cell{fill:var(--cell);stroke:#7cc26a;stroke-width:4}
+.glow{fill:#ffe27a;opacity:0;transition:opacity .8s 1.9s}
+.energy{opacity:0;transition:opacity .6s 2s}
+.door{fill:#7cc26a;transition:transform .5s .9s;transform-box:fill-box;transform-origin:left center}
+.key{cursor:pointer;transition:transform .9s ease-in-out}
+.key-lbl{transition:opacity .3s}
+.wait circle{transition:transform .8s ease-in-out}
+.opened .key{transform:translate(18px,106px)}
+.opened .key-lbl,.opened .wait-lbl{opacity:0}
+.opened .door{transform:scaleX(.15)}
+.opened .wait circle{transform:translate(160px,-6px)}
+.opened .glow{opacity:.45}.opened .energy{opacity:1}
+.win{fill:#ffe27a;transition:fill .8s .6s}
+.pk{animation:bob 1.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.pkeys{transition:opacity .8s 1s}
+.guards{transform:translateX(0);transition:transform 1s}
+.q{fill:#6f97d6;font-family:Jua,sans-serif;opacity:0;transition:opacity .4s .9s}
+.mistake .guards{transform:translateX(-40px)}.mistake .q{opacity:1}
+.mistake .win{fill:#9a8f80}.mistake .pkeys{opacity:.12}
+.sky{fill:#9fdcff;transition:fill 1s}.sun{fill:#ffcf3f;transition:opacity 1s}.cloud{opacity:0;transition:opacity 1s}
+.s-cloudy .sky{fill:#c4d6e6}.s-cloudy .sun{opacity:.35}.s-cloudy .cloud{opacity:1}
+.balloon{transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
+.bl-txt{fill:#fff;font-family:Jua,sans-serif}.cap{font-family:Jua,sans-serif;fill:var(--accent)}
+.wave{animation:wave 1.2s ease-in-out 3;transform-box:fill-box;transform-origin:bottom center}
+@keyframes wave{50%{transform:rotate(-14deg)}}
+.m-low .body-wrap{animation:shake .25s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes shake{50%{transform:translateX(2px)}}
+.hot .spot{cursor:pointer}
+.spot.found{filter:drop-shadow(0 0 6px #ffcf3f)}
+.hot .spot:not(.found){animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{50%{opacity:.55}}
+.stamp{animation:stamp .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{from{transform:scale(.4) rotate(-12deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+@media (max-width:760px){
+  .hero,.play{grid-template-columns:minmax(0,1fr)}
+  .art{aspect-ratio:auto;max-height:48vh}.art svg{max-height:44vh}
+  .bubble::before{left:40px;top:-12px;border:12px solid transparent;border-bottom-color:var(--card);border-top:0}
+  .hero-art svg{width:min(70%,260px)}
+}
+@media (max-width:420px){.stages{grid-template-columns:minmax(0,1fr)}.dots i{width:9px;height:9px}.ghost{padding:8px 12px;font-size:15px}}
+</style>
+</head>
+<body>
+<header id="top"><span class="brand">곰돌이와 함께</span></header>
+<main id="app"><p>불러오는 중…</p></main>
+<script src="content.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
