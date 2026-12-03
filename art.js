@@ -56,50 +56,27 @@ window.ART = (() => {
     `<svg viewBox="0 0 400 300" class="scene ${cls}" role="img" aria-label="${label}"><rect width="400" height="300" rx="24" fill="var(--scene)"/>${body}</svg>`;
   const T = (x, y, s, size = 17, anchor = 'middle', cls = 'lbl') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
 
-  const keyIcon = (x, y) => `<g><circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#e5a800" stroke-width="7"/><rect x="${x + 11}" y="${y - 3}" width="42" height="7" rx="3" fill="#e5a800"/><rect x="${x + 40}" y="${y + 3}" width="6" height="10" rx="2" fill="#e5a800"/><rect x="${x + 48}" y="${y + 3}" width="5" height="7" rx="2" fill="#e5a800"/></g>`;
 
-  function food() {
-    return frame('food', '음식이 몸속 길로 당을 보내는 그림',
-      `<ellipse cx="200" cy="104" rx="178" ry="44" fill="var(--plate)"/>
-      <g class="dish" data-i="0"><path d="M58 96h64a32 28 0 0 1-64 0z" fill="#e8836a"/><ellipse cx="90" cy="94" rx="30" ry="15" fill="#fff" stroke="#e6d9c6" stroke-width="2"/>${T(90, 166, '밥')}<rect x="50" y="60" width="80" height="115" fill="transparent"/></g>
-      <g class="dish" data-i="1"><rect x="174" y="72" width="52" height="15" rx="7" fill="#f7c6d4"/><rect x="174" y="89" width="52" height="15" rx="7" fill="#fff" stroke="#e6d9c6" stroke-width="2"/><rect x="174" y="106" width="52" height="15" rx="7" fill="#a6d98c"/>${T(200, 166, '떡')}<rect x="160" y="60" width="80" height="115" fill="transparent"/></g>
-      <g class="dish" data-i="2"><circle cx="294" cy="98" r="19" fill="#2e3b2b"/><circle cx="294" cy="98" r="13" fill="#fff"/><circle cx="294" cy="98" r="6" fill="#f2a33a"/><circle cx="330" cy="98" r="19" fill="#2e3b2b"/><circle cx="330" cy="98" r="13" fill="#fff"/><circle cx="330" cy="98" r="6" fill="#7cc26a"/>${T(312, 166, '김밥')}<rect x="268" y="60" width="88" height="115" fill="transparent"/></g>
-      <rect x="20" y="206" width="360" height="48" rx="24" class="tube"/>
-      ${T(200, 284, '몸속 길 (혈관)', 15, 'middle', 'lbl soft')}
-      <circle cx="318" cy="30" r="7" class="sugar-dot"/>${T(332, 36, '= 당', 15, 'start', 'lbl soft')}
+  // 곰돌이 몸 장면: 힘 구슬과 인슐린 도우미. 좌표는 장면(400x300) 기준.
+  const P = { belly: [195, 222] };
+  function nestBear(mood) {
+    return bear(mood).replace('<svg viewBox="0 0 240 270"', '<svg x="95" y="25" width="200" height="240" viewBox="0 0 240 270"');
+  }
+  function body(mode) {
+    const foods = mode === 'eat' ? `
+      <g class="dish" data-i="0"><path d="M24 74h44a22 19 0 0 1-44 0z" fill="#e8836a"/><ellipse cx="46" cy="73" rx="21" ry="10" fill="#fff" stroke="#e6d9c6" stroke-width="2"/>${T(46, 112, '밥', 15)}<rect x="14" y="50" width="64" height="70" fill="transparent"/></g>
+      <g class="dish" data-i="1"><rect x="26" y="138" width="40" height="11" rx="5" fill="#f7c6d4"/><rect x="26" y="151" width="40" height="11" rx="5" fill="#fff" stroke="#e6d9c6" stroke-width="2"/><rect x="26" y="164" width="40" height="11" rx="5" fill="#a6d98c"/>${T(46, 196, '떡', 15)}<rect x="14" y="128" width="64" height="76" fill="transparent"/></g>
+      <g class="dish" data-i="2"><circle cx="34" cy="232" r="13" fill="#2e3b2b"/><circle cx="34" cy="232" r="8" fill="#fff"/><circle cx="34" cy="232" r="4" fill="#f2a33a"/><circle cx="60" cy="232" r="13" fill="#2e3b2b"/><circle cx="60" cy="232" r="8" fill="#fff"/><circle cx="60" cy="232" r="4" fill="#7cc26a"/>${T(47, 268, '김밥', 15)}<rect x="14" y="212" width="66" height="66" fill="transparent"/></g>` : '';
+    const source = (mode === 'deliver' || mode === 'missing') ? `
+      <g class="pancreas"><ellipse cx="48" cy="236" rx="34" ry="16" fill="var(--fac)" stroke="var(--fac-d)" stroke-width="3"/>${T(48, 274, '췌장', 15)}<text x="48" y="208" text-anchor="middle" font-size="20" class="q">?</text></g>` : '';
+    const top = mode === 'outside' ? T(195, 24, '밖에서 넣어 주는 인슐린 도우미', 15, 'middle', 'lbl soft') : `<circle cx="150" cy="18" r="8" class="power"/>${T(164, 24, '= 힘 구슬', 15, 'start', 'lbl soft')}`;
+    return frame('bodyscene', '곰돌이 몸속의 힘 구슬과 인슐린 도우미',
+      `<g class="bearslot">${nestBear(mode === 'outside' ? 'thirsty' : 'happy')}</g>
+      ${foods}${source}${top}
+      <g class="batt"><rect x="336" y="66" width="38" height="180" rx="12" fill="none" stroke="var(--lbl)" stroke-width="3"/><rect x="347" y="56" width="16" height="10" rx="3" fill="var(--lbl)"/><rect x="342" y="72" width="26" height="168" rx="8" class="batt-fill" style="transform:scaleY(${mode === 'outside' ? 0.06 : 0.15})"/>${T(355, 272, '힘', 17)}</g>
       <g class="layer"></g>`);
   }
-
-  function key(variant) {
-    const source = variant === 'outside'
-      ? `<g><rect x="34" y="26" width="64" height="48" rx="10" fill="#bfe6ff" stroke="#5a8fb8" stroke-width="3"/><path d="M34 42h64M66 26v48" stroke="#5a8fb8" stroke-width="3"/></g>${T(66, 98, '밖에서 넣어 주는 인슐린', 14, 'start', 'lbl soft')}`
-      : `<g><rect x="28" y="30" width="54" height="40" rx="8" fill="var(--fac)"/><path d="M28 30l27-18l27 18z" fill="var(--fac-d)"/></g>${T(55, 92, '췌장', 14, 'middle', 'lbl soft')}`;
-    return frame('keyscene', variant === 'outside' ? '밖에서 온 인슐린 열쇠가 세포 문을 여는 그림' : '인슐린 열쇠가 세포 문을 여는 그림',
-      `${source}
-      <circle cx="275" cy="170" r="98" class="cell"/>
-      <circle cx="275" cy="170" r="98" class="glow"/>
-      ${T(300, 140, '세포', 20)}
-      ${T(300, 200, '에너지!', 20, 'middle', 'lbl energy')}
-      <rect x="168" y="140" width="24" height="62" rx="6" class="door"/>
-      <g class="wait">${[0, 1, 2, 3].map(i => `<circle cx="${70 + i * 22}" cy="${162 + (i % 2) * 18}" r="8" class="sugar-dot" style="transition-delay:${1.3 + i * 0.12}s"/>`).join('')}</g>
-      ${T(105, 222, '당', 15, 'middle', 'lbl soft wait-lbl')}
-      <g class="key">${keyIcon(variant === 'outside' ? 118 : 120, 56)}</g>
-      ${T(variant === 'outside' ? 150 : 150, 36, '인슐린 열쇠', 14, 'middle', 'lbl soft key-lbl')}`);
-  }
-
-  function factory() {
-    const guard = (x, y) => `<g><circle cx="${x}" cy="${y}" r="17" fill="#9cc3ff"/><circle cx="${x - 6}" cy="${y - 3}" r="2.8" fill="${ink}"/><circle cx="${x + 6}" cy="${y - 3}" r="2.8" fill="${ink}"/><path d="M${x - 5} ${y + 6}q5 4 10 0" stroke="${ink}" stroke-width="2" fill="none"/><path d="M${x - 24} ${y - 8}h12v14q-6 6-12 0z" fill="#e0ecff" stroke="#6f97d6" stroke-width="2"/><text x="${x}" y="${y - 24}" class="q" text-anchor="middle" font-size="18">?</text></g>`;
-    return frame('factory', '췌장 공장과 몸 지킴이 그림',
-      `<path d="M50 132l85-46l85 46z" fill="var(--fac-d)"/><rect x="172" y="74" width="20" height="44" fill="var(--fac-d)"/>
-      <rect x="60" y="130" width="150" height="112" rx="10" fill="var(--fac)"/>
-      <rect x="76" y="150" width="28" height="24" rx="4" class="win"/><rect x="121" y="150" width="28" height="24" rx="4" class="win"/><rect x="166" y="150" width="28" height="24" rx="4" class="win"/>
-      <rect x="118" y="198" width="34" height="44" rx="6" fill="var(--fac-d)"/>
-      ${T(135, 270, '췌장 공장', 17)}
-      <g class="pkeys"><g class="pk" style="animation-delay:0s">${keyIcon(236, 112)}</g><g class="pk" style="animation-delay:.4s">${keyIcon(250, 146)}</g><g class="pk" style="animation-delay:.8s">${keyIcon(236, 176)}</g></g>
-      ${T(272, 86, '인슐린 열쇠', 14, 'middle', 'lbl soft')}
-      <g class="guards">${guard(318, 226)}${guard(358, 214)}${guard(352, 254)}</g>
-      ${T(340, 292, '몸 지킴이', 14, 'middle', 'lbl soft')}`);
-  }
+  const helper = (scale = 1) => `<g transform="scale(${scale})"><circle r="14" fill="#5cc98a" stroke="#2f9a63" stroke-width="2.5"/><path d="M-12 -6q12-16 24 0z" fill="#2f9a63"/><circle cx="-5" cy="1" r="2.4" fill="${ink}"/><circle cx="5" cy="1" r="2.4" fill="${ink}"/><path d="M-4 7q4 3 8 0" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/></g>`;
 
   function weather() {
     return frame('weather s-sunny', '맑았다 흐렸다 하는 하늘',
@@ -129,11 +106,11 @@ window.ART = (() => {
   }
 
   function sticker(kind, name) {
-    const icon = kind === 'key'
-      ? `<g transform="translate(-6 0) scale(1.9)">${keyIcon(30, 60)}</g>`
+    const icon = kind === 'helper'
+      ? `<g transform="translate(100 112)">${helper(4)}</g><circle cx="150" cy="70" r="12" class="power"/><circle cx="48" cy="150" r="9" class="power"/>`
       : `<path d="M100 72q-60 0-66 52h132q-6-52-66-52z" fill="#ff7a59"/><path d="M34 124q11-10 22 0q11-10 22 0q11-10 22 0q11-10 22 0q11-10 22 0q11-10 22 0" fill="none" stroke="#ff7a59" stroke-width="4"/><path d="M100 124v52q0 12 12 12q12 0 12-12" stroke="var(--bear-ink)" stroke-width="7" fill="none" stroke-linecap="round"/>`;
     return `<svg viewBox="0 0 200 230" class="sticker" role="img" aria-label="${name}"><circle cx="100" cy="112" r="92" fill="var(--sticker)" stroke="#ffcf3f" stroke-width="8" stroke-dasharray="14 8"/>${icon}<text x="100" y="226" text-anchor="middle" font-size="18" class="lbl strong">${name}</text></svg>`;
   }
 
-  return { bear, food, key, factory, weather, balloon, place, sticker };
+  return { bear, body, nestBear, helper, weather, balloon, place, sticker };
 })();

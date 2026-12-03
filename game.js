@@ -154,49 +154,58 @@
       actions(s.options.map(o => ({ label: o.label, fn: () => { art(A.bear('relieved')); say(o.reply); nextBtn(); } })));
     },
 
-    food(s) {
-      const svg = art(A.food()); say(s.lines);
-      let n = 0;
-      const emit = i => {
-        const xs = [90, 200, 312], layer = $('.layer', svg);
-        for (let k = 0; k < 4; k++) {
-          const m = n++;
-          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          c.setAttribute('r', 7); c.setAttribute('class', 'sugar-dot drift');
-          c.style.animationDelay = (m % 5) * 0.3 + 's';
-          g.appendChild(c); g.setAttribute('class', 'mover');
-          g.style.transform = `translate(${xs[i] + (k - 1.5) * 10}px,100px)`;
-          layer.appendChild(g);
-          void g.getBoundingClientRect();
-          later(() => { g.style.transform = `translate(${44 + (m * 47) % 312}px,${220 + (m % 3) * 10}px)`; }, 30 + k * 90);
-        }
-        $('.dish[data-i="' + i + '"]', svg).classList.add('tapped');
-      };
-      svg.querySelectorAll('.dish').forEach(d => { d.setAttribute('tabindex', '-1'); d.onclick = () => tap(+d.dataset.i); });
-      const tap = i => { emit(i); if (n === 4) { say(s.done); $('#goFood').disabled = false; } };
-      actions([...s.foods.map((f, i) => ({ label: f, fn: () => tap(i), cls: 'opt chip' })), { label: '다음', fn: next, cls: 'go', disabled: true, id: 'goFood' }]);
-    },
-
-    key(s) {
-      const svg = art(A.key(s.variant)); say(s.lines);
-      let used = false;
-      const use = () => {
-        if (used) return; used = true;
-        svg.classList.add('opened');
+    body(s) {
+      const svg = art(A.body(s.mode)); say(s.lines);
+      const NS = 'http://www.w3.org/2000/svg', layer = $('.layer', svg), slot = $('.bearslot', svg);
+      const mk = (html, x, y) => { const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'mover'); g.innerHTML = html; g.style.transform = `translate(${x}px,${y}px)`; layer.appendChild(g); void g.getBoundingClientRect(); return g; };
+      const move = (g, x, y, d = 0) => later(() => { g.style.transform = `translate(${x}px,${y}px)`; }, d);
+      const batt = lv => { $('.batt-fill', svg).style.transform = `scaleY(${lv})`; };
+      const mood = m => { slot.innerHTML = A.nestBear(m); };
+      const BALL = '<circle r="9" class="power"/>';
+      const BELLY = [[183, 212], [195, 204], [207, 212], [183, 226], [195, 234], [207, 226]];
+      const SPOTS = [[147, 76], [243, 76], [145, 211], [245, 211], [172, 250], [218, 250]];
+      const PILE = [...BELLY, [158, 238], [232, 238], [150, 200], [240, 200], [172, 262], [218, 262]];
+      const balls = [];
+      const preset = (pts, float) => pts.forEach(([x, y]) => { const b = mk(BALL, x, y); if (float) b.firstChild.classList.add('drift'); balls.push(b); });
+      const deliver = (fx, fy) => {
         $('#actions').innerHTML = '';
-        later(() => { say(s.done); nextBtn(); }, reduce ? 100 : 2300);
+        const hs = [0, 1, 2].map(i => mk(A.helper(), fx + (i - 1) * 22, fy));
+        hs.forEach((h, i) => move(h, 180 + i * 15, 196, 80 + i * 150));
+        later(() => {
+          balls.forEach((b, i) => { const [x, y] = SPOTS[i % 6], o = i >= 6 ? 8 : 0; b.firstChild.classList.remove('drift'); move(b, x + o, y - o, i * 70); later(() => b.classList.add('lit'), 700 + i * 70); });
+          hs.forEach((h, i) => { const [x, y] = SPOTS[i * 2 + 1]; move(h, x, y + 22, i * 90); });
+        }, reduce ? 50 : 1200);
+        later(() => { hs.forEach(h => h.classList.add('gone')); batt(1); mood('excited'); }, reduce ? 100 : 2500);
+        later(() => { say(s.done); nextBtn(); }, reduce ? 150 : 3000);
       };
-      $('.key', svg).onclick = use;
-      actions([{ label: s.button, fn: use, cls: 'go' }]);
-    },
-
-    factory(s) {
-      const svg = art(A.factory()); say(s.lines);
-      actions([{ label: s.button, cls: 'go', fn: () => {
-        svg.classList.add('mistake'); $('#actions').innerHTML = '';
-        later(() => { say(s.done); nextBtn(); }, reduce ? 100 : 1800);
-      } }]);
+      if (s.mode === 'eat') {
+        const ys = [74, 155, 232];
+        const tap = i => {
+          const d = $(`.dish[data-i="${i}"]`, svg); if (d.classList.contains('tapped')) return;
+          d.classList.add('tapped');
+          for (let k = 0; k < 2; k++) { const n = balls.length; const b = mk(BALL, 46, ys[i]); balls.push(b); move(b, ...BELLY[n], 40 + k * 140); }
+          const btn = $('#food-' + i); if (btn) { btn.classList.add('seen'); btn.disabled = true; }
+          if (balls.length === 2) later(() => { say(s.done); $('#goFood').disabled = false; }, 900);
+        };
+        svg.querySelectorAll('.dish').forEach(d => d.onclick = () => tap(+d.dataset.i));
+        actions([...s.foods.map((f, i) => ({ label: f, id: 'food-' + i, fn: () => tap(i), cls: 'opt chip' })), { label: '다음', fn: next, cls: 'go', disabled: true, id: 'goFood' }]);
+      } else if (s.mode === 'deliver') {
+        preset(BELLY);
+        actions([{ label: s.button, cls: 'go', fn: () => deliver(48, 236) }]);
+      } else if (s.mode === 'missing') {
+        preset(BELLY);
+        actions([{ label: s.button, cls: 'go', fn: () => {
+          $('#actions').innerHTML = '';
+          $('.pancreas', svg).classList.add('dim');
+          PILE.slice(6).forEach(([x, y], i) => { const b = mk(BALL, 195, 300); b.firstChild.classList.add('drift'); balls.push(b); move(b, x, y, 200 + i * 160); });
+          balls.forEach(b => b.firstChild.classList.add('drift'));
+          later(() => { batt(0.06); mood('thirsty'); }, reduce ? 50 : 1000);
+          later(() => { say(s.done); nextBtn(); }, reduce ? 100 : 1800);
+        } }]);
+      } else {
+        preset(PILE, true);
+        actions([{ label: s.button, cls: 'go', fn: () => deliver(195, -30) }]);
+      }
     },
 
     fault(s) {
