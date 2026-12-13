@@ -248,7 +248,7 @@ let SC=SCENES.hospital,camY=0;
 const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
 let locT;
-function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),3000)}
+function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),1800)}
 function goScene(id,at,dir){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
