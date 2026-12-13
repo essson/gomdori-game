@@ -87,6 +87,9 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #dlg .ch button{font:inherit;color:var(--ink);font-size:clamp(12px,1.6vw,19px);text-align:left;background:#fff;border:3px solid var(--line);padding:.35em .8em;cursor:pointer;box-shadow:3px 3px 0 #0005}
 #dlg .ch button:hover,#dlg .ch button:focus-visible{background:#ffe9a8;outline:none}
 #dlg .ch button b{margin-right:.5em;color:var(--accent)}
+#panel .ops{display:inline-flex;gap:.4em;margin-left:.8em}
+#panel .ops button{font:inherit;font-size:.9em;color:var(--ink);background:#fff;border:2px solid var(--line);padding:.1em .6em;cursor:pointer}
+#panel .ops button:disabled{opacity:.35;cursor:default}
 #panel li.done{color:#8a8794;text-decoration:line-through}
 </style>
 <div id="dlg" class="hide">
@@ -481,7 +484,7 @@ function interact(id){
     else if(S.bought&&!S.given)openTalk([
       {who:'player',t:'할아버지, 꽃 사 왔어요.'},
       {who:'grandpa',t:'(대사 예정)'}
-    ],()=>{S.given=true;doneQuest('할아버지께 꽃을 드리자')});
+    ],()=>{S.given=true;S.holding=false;doneQuest('할아버지께 꽃을 드리자')});
     else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
   }else if(id==='door'){
@@ -521,7 +524,16 @@ function panel(title,items){
   $('panelL').innerHTML=items.length?items.map(x=>'<li>'+x+'</li>').join(''):'<li>아직 없어요</li>';
   $('panel').classList.remove('hide');openPanel=title;
 }
-$('bagBtn').onclick=e=>{e.stopPropagation();panel('배낭',['돈 '+won(S.money)].concat(S.bought&&!S.given?[FLOWER_NAME[S.pick]+' 꽃다발 (다섯 송이)']:[]))};
+function renderBag(){
+  $('panelT').textContent='배낭';
+  let h='<li>돈 '+won(S.money)+'</li>';
+  if(S.bought&&!S.given)h+='<li class="it">'+FLOWER_NAME[S.pick]+' 꽃다발 (다섯 송이)'+(S.holding?' · 손에 듦':'')+
+    '<span class="ops"><button data-h="1"'+(S.holding?' disabled':'')+'>들기</button><button data-h="0"'+(S.holding?'':' disabled')+'>넣기</button></span></li>';
+  $('panelL').innerHTML=h;
+  $('panelL').querySelectorAll('.ops button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.holding=b.dataset.h==='1';renderBag()});
+  $('panel').classList.remove('hide');openPanel='배낭';
+}
+$('bagBtn').onclick=e=>{e.stopPropagation();if(openPanel==='배낭')closePanel();else renderBag()};
 $('questBtn').onclick=e=>{e.stopPropagation();panel('퀘스트',S.quests.map(q=>q.done?'<s>'+q.t+'</s>':q.t))};
 $('panelX').onclick=e=>{e.stopPropagation();closePanel()};
 // 창이 열려 있을 때 화면 아무 곳이나 누르면 닫기
@@ -539,7 +551,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false});
   SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
   lightT=0;seedCars();
   ['dead','hud','place','dlg','prompt'].forEach(i=>$(i).classList.add('hide'));
@@ -568,6 +580,7 @@ function frame(now){
   g.clearRect(0,0,W,H);g.save();g.translate(0,-camY);
   g.drawImage(SC.bg,0,0);
   drawKid(P.x,P.y,P.dir,P.step);
+  if(S.holding&&S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
   g.restore();
   // 상호작용 안내
