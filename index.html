@@ -67,6 +67,12 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 </style>
 <div id="loc"><span></span></div>
 <div id="fade"></div>
+<style>
+#dead{position:absolute;inset:0;display:grid;place-items:center;background:#3a0d12d9;color:#fff;text-align:center}
+#dead h2{margin:0 0 .4em;font-size:clamp(22px,4vw,44px)}
+#dead p{margin:0 0 1.4em;opacity:.85;font-size:clamp(12px,1.6vw,18px)}
+</style>
+<div id="dead" class="hide"><div><h2>차에 치였어요...</h2><p>초록불일 때 횡단보도로 건너야 해요</p><button class="btn" id="retry">처음부터 다시하기</button></div></div>
 <div id="panel" class="hide"><button class="x" id="panelX" aria-label="닫기">×</button><h3 id="panelT"></h3><ul id="panelL"></ul></div>
 
 <style>
@@ -280,8 +286,16 @@ function bouquet(c,x,y,k){
   [[0,0],[3,0],[1,2],[4,2],[2,-1]].forEach(([a,b2])=>{rect(c,x+a,y+b2,2,2,FLOWER[k]);if(k==='white')rect(c,x+a,y+b2+1,2,1,'#d8d8d0')});
 }
 const CARS=[];
-const CAR_COL=['#d9534f','#3e6fa3','#f0b33a','#6aa84f','#e9e9e9','#7d5ba6'];
-for(let i=0;i<3;i++){CARS.push({x:i*120-20,y:100,v:46+i*6,d:1,c:CAR_COL[i]});CARS.push({x:i*120+40,y:132,v:42+i*7,d:-1,c:CAR_COL[i+3]})}
+const CAR_COL=['#d9534f','#3e6fa3','#f0b33a','#6aa84f','#e9e9e9','#7d5ba6','#2f3a4a','#e07b39'];
+const LANE={1:100,'-1':132};
+const nextCar={1:0,'-1':.6};
+let lightT=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function newCar(d,x){CARS.push({x,y:LANE[d],v:rnd(42,72),d,c:CAR_COL[Math.floor(Math.random()*CAR_COL.length)]})}
+function seedCars(){
+  CARS.length=0;
+  for(const d of [1,-1]){let x=rnd(0,60);while(x<W-20){if(Math.random()<.6)newCar(d,d>0?x:W-x);x+=rnd(50,140)}}
+}
 function drawCar(c,x,y,d,col){
   x=Math.round(x);
   rect(c,x,y-6,28,11,col);rect(c,x+1,y-7,26,1,col);
@@ -289,23 +303,54 @@ function drawCar(c,x,y,d,col){
   rect(c,d>0?x+27:x,y-4,1,3,'#fff6b0');rect(c,d>0?x+27:x,y+1,1,3,'#fff6b0');
   rect(c,x+3,y+5,6,2,'#1d1b26');rect(c,x+19,y+5,6,2,'#1d1b26');rect(c,x+3,y-9,6,2,'#1d1b26');rect(c,x+19,y-9,6,2,'#1d1b26');
 }
-const onCross=()=>P.x>CROSS[0]-4&&P.x<CROSS[1]+4&&P.y>ROAD[0]&&P.y<ROAD[1]+6;
+// 신호: 15초 주기 — 차 10초(마지막 2초 노란불), 보행자 초록불 5초
+function signal(){const c=lightT%15;return{car:c<8?'green':c<10?'yellow':'red',walk:c>=10,blink:c>=13.5}}
+function drawSignals(t){
+  const sg=signal();
+  // 차량 신호등 (위·아래 두 곳)
+  for(const [x,y] of [[226,50],[292,150]]){
+    rect(g,x+7,y+6,2,y<100?28:22,'#3b3f47');
+    rect(g,x,y,16,7,'#1d1b26');
+    [['red','#e4574b',2],['yellow','#f2c94c',7],['green','#46c46b',12]].forEach(([k,col,dx])=>rect(g,x+dx-1,y+2,3,3,sg.car===k?col:'#3a3a3a'));
+  }
+  // 보행자 신호등 (횡단보도 양쪽)
+  const on=!sg.blink||Math.floor(t/250)%2;
+  for(const [x,y] of [[292,58],[240,152]]){
+    rect(g,x+3,y+10,2,y<100?18:14,'#3b3f47');
+    rect(g,x,y,8,11,'#1d1b26');
+    if(sg.walk){if(on){rect(g,x+3,y+5,2,2,'#46c46b');rect(g,x+2,y+7,4,1,'#46c46b');rect(g,x+3,y+8,1,2,'#46c46b');rect(g,x+5,y+8,1,2,'#46c46b')}}
+    else{rect(g,x+3,y+1,2,2,'#e4574b');rect(g,x+2,y+3,4,2,'#e4574b');rect(g,x+3,y+5,2,1,'#e4574b')}
+  }
+}
 function drawCars(dt){
-  const lanes=[1,-1];
-  for(const d of lanes){
+  const run=S.mode==='play'||S.mode==='talk';
+  if(run)lightT+=dt;
+  const stop=signal().car!=='green';
+  for(const d of [1,-1]){
+    if(run){nextCar[d]-=dt;
+      if(nextCar[d]<=0){
+        const clear=!CARS.some(c=>c.d===d&&(d>0?c.x<12:c.x>W-40));
+        if(clear){newCar(d,d>0?-30:W+2);nextCar[d]=Math.random()<.25?rnd(4,7):rnd(1.2,3.6)}
+      }}
     const lane=CARS.filter(c=>c.d===d).sort((a,b)=>d>0?b.x-a.x:a.x-b.x);
     lane.forEach((c,i)=>{
-      let go=S.mode==='play'||S.mode==='talk';
-      const front=d>0?c.x+28:c.x;
-      if(onCross()&&(d>0?front>CROSS[0]-40&&front<=CROSS[0]-2:front<CROSS[1]+40&&front>=CROSS[1]+2))go=false;
-      const ahead=lane[i-1];
-      if(ahead&&Math.abs(ahead.x-c.x)<36)go=false;
-      if(go)c.x+=c.v*d*dt;
-      if(d>0&&c.x>W+30)c.x=-60;if(d<0&&c.x<-60)c.x=W+30;
+      if(run){
+        let nx=c.x+c.v*d*dt;
+        if(d>0){const line=CROSS[0]-4;if(stop&&c.x+28<=line+.5&&nx+28>line)nx=line-28}
+        else{const line=CROSS[1]+4;if(stop&&c.x>=line-.5&&nx<line)nx=line}
+        const ahead=lane[i-1];
+        if(ahead)nx=d>0?Math.min(nx,ahead.x-34):Math.max(nx,ahead.x+34);
+        if(d>0?nx>c.x:nx<c.x)c.x=nx;
+      }
       drawCar(g,c.x,c.y,d,c.c);
-      if(S.mode==='play'&&P.x+4>c.x&&P.x-4<c.x+28&&P.y>c.y-8&&P.y-6<c.y+6){P.y=74;P.dir='down';toast('차 조심! 횡단보도로 건너자',2200)}
+      if(S.mode==='play'&&P.x+4>c.x+1&&P.x-4<c.x+27&&P.y>c.y-8&&P.y-5<c.y+6)die();
     });
   }
+  for(let i=CARS.length-1;i>=0;i--){const c=CARS[i];if(c.x>W+40||c.x<-70)CARS.splice(i,1)}
+}
+function die(){
+  S.mode='dead';$('prompt').classList.add('hide');closePanel();
+  setTimeout(()=>$('dead').classList.remove('hide'),350);
 }
 const sflakes=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,v:10+Math.random()*14}));
 function drawFlakes(dt){sflakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(f.y/9)*.15;if(f.y>H){f.y=-2;f.x=Math.random()*W}rect(g,f.x,f.y,1,1,'#ffffffcc')})}
@@ -340,8 +385,8 @@ const SCENES={
 };
 SCENES.street={name:'병원 앞',bg:street,h:H,spawn:[160,72],
   spots:[{id:'entrance',x:160,y:64,label:'병원으로 들어가기'},{id:'granny',x:30,y:84,label:'말 걸기'}],
-  solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,36],[20,70,16,10],[6,150,14,22],[300,150,14,22]],
-  draw:(t,dt)=>{drawGranny(t);drawCars(dt);drawFlakes(dt)}};
+  solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,36],[20,70,16,10],[6,150,14,22],[300,150,14,22],[232,74,6,10],[294,72,6,12],[297,168,6,10],[242,164,6,10]],
+  draw:(t,dt)=>{drawGranny(t);drawCars(dt);drawSignals(t);drawFlakes(dt)}};
 let SC=SCENES.hospital,camY=0;
 const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
@@ -350,7 +395,7 @@ function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.ad
 function goScene(id,at,dir){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
-    SC=SCENES[id];[P.x,P.y]=at||SC.spawn;P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
+    SC=SCENES[id];if(id==='street')seedCars();[P.x,P.y]=at||SC.spawn;P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
     $('fade').style.opacity=0;
     setTimeout(()=>{S.mode='play';banner(SC.banner||SC.name)},450);
   },500);
@@ -491,6 +536,15 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
+$('retry').onclick=e=>{
+  e.stopPropagation();
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false});
+  SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
+  lightT=0;seedCars();
+  ['dead','hud','place','dlg','prompt'].forEach(i=>$(i).classList.add('hide'));
+  $('toast').classList.remove('on');$('loc').classList.remove('on');
+  $('title').classList.remove('hide');snowLoop();
+};
 
 /* ---------- 루프 ---------- */
 let near=null,last=performance.now();
@@ -540,11 +594,12 @@ requestAnimationFrame(frame);
 /* 타이틀 화면 눈 */
 const st=$('snowT').getContext('2d');
 const tf=Array.from({length:90},()=>({x:Math.random()*320,y:Math.random()*180,v:8+Math.random()*16}));
-(function snowT(){
+function snowLoop(){
   st.clearRect(0,0,320,180);
   tf.forEach(f=>{f.y+=f.v/60;if(f.y>180){f.y=0;f.x=Math.random()*320}st.fillStyle='#fff';st.fillRect(Math.round(f.x),Math.round(f.y),1,1)});
-  if(S.mode==='title')requestAnimationFrame(snowT);
-})();
+  if(S.mode==='title')requestAnimationFrame(snowLoop);
+}
+snowLoop();
 }
 </script>
 </body>
