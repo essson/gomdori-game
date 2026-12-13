@@ -47,10 +47,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #toast{position:absolute;top:25%;left:50%;transform:translate(-50%,-50%);background:#1d1b26e6;color:#fff;border:2px solid #ffd76a;padding:.6em 1.4em;font-size:clamp(12px,1.8vw,20px);opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
 #toast em{font-style:normal;color:#ffd76a;margin-right:.5em}
 #toast.on{opacity:1}
-#panel{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:44%;background:var(--paper);border:3px solid var(--line);box-shadow:4px 4px 0 #0007;padding:1em 1.2em;font-size:clamp(11px,1.4vw,15px)}
+#panel{color:var(--ink);position:absolute;top:12%;left:50%;transform:translateX(-50%);width:44%;background:var(--paper);border:3px solid var(--line);box-shadow:4px 4px 0 #0007;padding:1em 1.2em;font-size:clamp(11px,1.4vw,15px)}
 #panel h3{margin:0 0 .6em;font-size:1.1em}
 #panel ul{margin:0;padding-left:1.2em}
-#panel .x{position:absolute;top:.4em;right:.6em;background:none;border:0;font:inherit;cursor:pointer;font-size:1.2em}
+#panel .x{color:var(--ink);position:absolute;top:.4em;right:.6em;background:none;border:0;font:inherit;cursor:pointer;font-size:1.2em}
 </style>
 <div id="place" class="hide">병원</div>
 <div id="hud" class="hide">
@@ -84,7 +84,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #dlg .more{position:absolute;right:2.5%;bottom:8%;font-size:clamp(10px,1.2vw,14px);opacity:.6;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 #dlg .ch{position:absolute;right:3%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.45em;width:34%}
-#dlg .ch button{font:inherit;font-size:clamp(12px,1.6vw,19px);text-align:left;background:#fff;border:3px solid var(--line);padding:.35em .8em;cursor:pointer;box-shadow:3px 3px 0 #0005}
+#dlg .ch button{font:inherit;color:var(--ink);font-size:clamp(12px,1.6vw,19px);text-align:left;background:#fff;border:3px solid var(--line);padding:.35em .8em;cursor:pointer;box-shadow:3px 3px 0 #0005}
 #dlg .ch button:hover,#dlg .ch button:focus-visible{background:#ffe9a8;outline:none}
 #dlg .ch button b{margin-right:.5em;color:var(--accent)}
 #panel li.done{color:#8a8794;text-decoration:line-through}
@@ -568,7 +568,6 @@ function frame(now){
   g.clearRect(0,0,W,H);g.save();g.translate(0,-camY);
   g.drawImage(SC.bg,0,0);
   drawKid(P.x,P.y,P.dir,P.step);
-  if(S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
   g.restore();
   // 상호작용 안내
