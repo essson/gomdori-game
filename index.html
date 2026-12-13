@@ -3,126 +3,302 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>곰돌이와 함께</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<title>할아버지의 겨울 꽃 (초안)</title>
+<meta name="claude:search" content="A top-down pixel-art 2D game draft in Korean. The player walks a small pixel character around a hospital room with WASD, talks to a grandfather lying in bed by pressing J, and reads dialogue boxes with character portraits. After the conversation a quest appears: go outside and buy flowers. Retro RPG style with a snowy window.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
-/* VOICE: 다정하고 차분한 그림책. 겁주지 않는다.
-   IDEA: 곰 친구가 읽어 주는 그림책 한 장 한 장.
-   PICTURE: 왼쪽 큰 그림(곰돌이 또는 몸속 장면), 오른쪽 말풍선과 큰 버튼.
-   COLOUR and TYPE: 하늘색 바탕, 꿀색 곰, 산호색 버튼. 제목 Jua, 본문 Gowun Dodum.
-   LAYOUT: 넓은 화면은 그림|말풍선 두 칸, 600px 아래는 위아래로. */
-:root{color-scheme:light dark;
-  --bg:light-dark(#bfe6ff,#14203a);--card:light-dark(#ffffff,#1f2d4d);--ink:light-dark(#2b2340,#f2eefc);--soft:light-dark(#5b5470,#b9b3cf);
-  --scene:light-dark(#eef8ff,#24365c);--plate:light-dark(#ffe9cf,#31456f);--grid:light-dark(#cfe3f2,#34486f);--lbl:light-dark(#4a4360,#d9d3ee);
-  --accent:#ff7a59;--accent-d:#e65f3d;--mint:#3fb39b;--honey:#d9954a;--honey-d:#b8763a;--cream:#fbe7c6;--scarf:#3fb39b;--bear-ink:#3b2a20;
-  --fac:light-dark(#ffd9a6,#e7b77a);--fac-d:light-dark(#e8a86a,#c98b4d);--sticker:light-dark(#fff7d6,#33466e);
-  --cell:light-dark(#d9f2d2,#2f5a46);--tube:light-dark(#ffd3cb,#6b3f4d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--ink:#1d1b26;--paper:#fffaf0;--accent:#e4574b;--line:#2a2633}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
-h1,h2,button,.brand,.num{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
-button{font-size:19px;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:4px solid var(--mint);outline-offset:3px}
-#top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(4vw,14px);position:sticky;top:0;z-index:2;background:var(--bg)}
-.brand{font-size:22px}
-.ghost{background:var(--card);border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-size:16px}
-.dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.dots i{width:12px;height:12px;border-radius:50%;background:var(--card);opacity:.7}
-.dots i.past{background:var(--mint);opacity:1}.dots i.now{background:var(--accent);opacity:1;transform:scale(1.3)}
-main{max-width:1180px;margin:0 auto;padding:8px max(4vw,14px) 40px}
-/* 홈 */
-.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,4vw,48px);align-items:center;padding:12px 0 28px}
-.hero-art{background:var(--card);border-radius:32px;padding:clamp(16px,3vw,36px);display:grid;place-items:center}
-.hero-art svg{width:min(100%,360px);height:auto}
-h1{font-size:clamp(38px,6vw,56px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
-.lead{font-size:19px;color:var(--soft);margin:0 0 22px}
-.stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.stage{background:var(--card);border-radius:24px;padding:18px 18px 16px}
-.stage .num{margin:0;color:var(--accent);font-size:17px}
-.stage h2{margin:2px 0 14px;font-size:25px;line-height:1.15}
-.stage.locked{opacity:.65}
-.got{margin:8px 0 0;font-size:15px;color:var(--mint)}
-.go{background:var(--accent);color:#fff;border:0;border-radius:18px;padding:14px 22px;min-height:56px;width:100%;box-shadow:0 4px 0 var(--accent-d)}
-.go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accent-d)}
-.go:disabled{background:var(--grid);color:var(--soft);box-shadow:none;cursor:default}
-.book{background:var(--card);border-radius:32px;padding:22px clamp(16px,3vw,32px)}
-.book h2{margin:0;font-size:28px}.hint{margin:2px 0 14px;color:var(--soft);font-size:16px}
-.slots{display:flex;gap:18px;flex-wrap:wrap}
-.slot{width:170px;height:196px;border-radius:24px;display:grid;place-items:center;text-align:center}
-.slot.full{background:none;border:0;padding:0}.slot.full svg{width:100%;height:100%}
-.slot.empty{border:3px dashed var(--grid);color:var(--soft);font-size:15px;padding:16px}
-.learned{font-size:20px;min-height:1.6em;margin:14px 0 0}
-.note{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px) 40px;color:var(--soft);font-size:14px}
-.note p{margin:6px 0}
-.link{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;min-height:0}
-/* 플레이 */
-.play{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(14px,3vw,32px);align-items:start;padding-top:8px}
-.art{background:var(--card);border-radius:32px;padding:clamp(10px,2vw,22px);display:grid;place-items:center;aspect-ratio:4/3}
-.art svg{width:100%;height:100%;max-height:520px}
-.art svg.bear,.art svg.sticker{width:auto;max-width:100%}
-.side{display:flex;flex-direction:column;gap:16px}
-.bubble{background:var(--card);border-radius:28px;padding:20px 24px;font-size:clamp(20px,2.2vw,24px);line-height:1.55;position:relative}
-.bubble::before{content:"";position:absolute;left:-12px;top:34px;border:12px solid transparent;border-right-color:var(--card);border-left:0}
-.bubble p{margin:0}.bubble p+p{margin-top:10px}
-.bubble.star{outline:4px solid #ffcf3f}
-.bubble.pop{animation:pop .35s ease-out}
-@keyframes pop{from{transform:scale(.97);opacity:.4}}
-.actions{display:flex;flex-direction:column;gap:10px}
-.actions:has(.chip){flex-direction:row;flex-wrap:wrap}
-.actions .chip{flex:1 1 120px}.actions>.go{flex-basis:100%}
-.opt{background:var(--card);border:3px solid transparent;border-radius:18px;padding:12px 18px;min-height:56px;text-align:start}
-.opt:hover:not(:disabled){border-color:var(--mint)}
-.opt.seen{border-color:var(--mint)}
-.opt.tried{opacity:.5;text-decoration:line-through;text-decoration-thickness:1px}
-.opt:disabled{cursor:default}
-.wait{color:var(--soft);margin:6px 4px}
-.nameform label{display:block;font-size:16px;color:var(--soft);margin-bottom:6px}
-.nameform .row{display:flex;gap:10px}
-.nameform input{flex:1;font:inherit;font-size:20px;padding:12px 16px;border-radius:16px;border:3px solid var(--grid);background:var(--card);color:var(--ink);min-height:56px}
-.nameform .go{width:auto;flex:none}
-/* 그림 */
-.lbl{fill:var(--lbl);font-family:"Gowun Dodum",sans-serif}.lbl.soft{fill:var(--soft)}.lbl.strong{font-family:Jua,sans-serif}
-.zz{fill:var(--soft);font-family:Jua,sans-serif;font-size:20px}
-.dish{cursor:pointer;transition:transform .3s;transform-box:fill-box;transform-origin:center}.dish.tapped{transform:scale(.9)}
-.drift{animation:drift 1.8s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translateY(-8px)}}
-.power{fill:#ffc531;stroke:#e09a00;stroke-width:2}
-.mover{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .5s}
-.mover.lit circle{filter:drop-shadow(0 0 5px #ffd34d)}
-.gone{opacity:0}
-.batt-fill{fill:#5cc98a;transform-box:fill-box;transform-origin:bottom;transition:transform 1.1s ease-out}
-.q{fill:#6f97d6;font-family:Jua,sans-serif;opacity:0;transition:opacity .4s}
-.pancreas ellipse{transition:opacity .6s}.dim .q{opacity:1}.dim ellipse{opacity:.5}
-.sky{fill:#9fdcff;transition:fill 1s}.sun{fill:#ffcf3f;transition:opacity 1s}.cloud{opacity:0;transition:opacity 1s}
-.s-cloudy .sky{fill:#c4d6e6}.s-cloudy .sun{opacity:.35}.s-cloudy .cloud{opacity:1}
-.balloon{transition:transform .9s cubic-bezier(.3,1.4,.5,1)}
-.bl-txt{fill:#fff;font-family:Jua,sans-serif}.cap{font-family:Jua,sans-serif;fill:var(--accent)}
-.wave{animation:wave 1.2s ease-in-out 3;transform-box:fill-box;transform-origin:bottom center}
-@keyframes wave{50%{transform:rotate(-14deg)}}
-.m-low .body-wrap{animation:shake .25s linear infinite;transform-box:fill-box;transform-origin:center}
-@keyframes shake{50%{transform:translateX(2px)}}
-.hot .spot{cursor:pointer}
-.spot.found{filter:drop-shadow(0 0 6px #ffcf3f)}
-.hot .spot:not(.found){animation:hint 1.6s ease-in-out infinite}
-@keyframes hint{50%{opacity:.55}}
-.stamp{animation:stamp .6s cubic-bezier(.3,1.6,.5,1)}
-@keyframes stamp{from{transform:scale(.4) rotate(-12deg);opacity:0}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
-@media (max-width:760px){
-  .hero,.play{grid-template-columns:minmax(0,1fr)}
-  .art{aspect-ratio:auto;max-height:48vh}.art svg{max-height:44vh}
-  .bubble::before{left:40px;top:-12px;border:12px solid transparent;border-bottom-color:var(--card);border-top:0}
-  .hero-art svg{width:min(70%,260px)}
-}
-@media (max-width:420px){.stages{grid-template-columns:minmax(0,1fr)}.dots i{width:9px;height:9px}.ghost{padding:8px 12px;font-size:15px}}
+html,body{margin:0;height:100%;background:#14121c;color:var(--ink);font-family:'Galmuri11','Galmuri9',system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#wrap{position:absolute;inset:0;margin:auto;aspect-ratio:16/9;width:min(100vw,calc(100vh*16/9));height:auto;max-height:100vh}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.hide{display:none!important}
 </style>
 </head>
 <body>
-<header id="top"><span class="brand">곰돌이와 함께</span></header>
-<main id="app"><p>불러오는 중…</p></main>
-<script src="content.js"></script>
-<script src="art.js"></script>
-<script src="game.js"></script>
+<div id="wrap">
+<canvas id="cv" width="320" height="180"></canvas>
+
+<style>
+#title{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#1b2340,#3a4a78 70%,#dfe7f5);color:#fff;text-align:center}
+#title .box{border:3px solid #fff;padding:4% 7%;background:#0008;box-shadow:0 0 0 3px #0008}
+#title h1{margin:0 0 .3em;font-size:clamp(20px,4.2vw,44px);letter-spacing:1px}
+#title small{display:block;opacity:.7;font-size:clamp(11px,1.3vw,14px);margin-bottom:1.4em}
+.btn{font:inherit;font-size:clamp(13px,1.8vw,20px);color:var(--ink);background:var(--paper);border:3px solid var(--line);padding:.5em 1.4em;cursor:pointer;box-shadow:4px 4px 0 #0007}
+.btn:hover,.btn:focus-visible{background:#ffe9a8;outline:none}
+#snowT{position:absolute;inset:0;pointer-events:none}
+</style>
+<div id="title">
+  <canvas id="snowT" width="320" height="180"></canvas>
+  <div class="box">
+    <h1>할아버지의 겨울 꽃</h1>
+    <small>가제 · 타이틀 디자인 예정</small>
+    <button class="btn" id="start">게임 시작하기</button>
+  </div>
+</div>
+
+<style>
+#hud{position:absolute;top:3%;left:50%;transform:translateX(-50%);display:flex;gap:1.2vw}
+#hud .btn{font-size:clamp(11px,1.4vw,16px);padding:.35em .9em;background:#fff;border-color:var(--accent);color:var(--accent)}
+#place{position:absolute;top:3.5%;left:2.5%;color:#fff;background:#0009;padding:.25em .7em;font-size:clamp(10px,1.3vw,15px)}
+#prompt{position:absolute;transform:translate(-50%,-100%);background:#fffd;border:2px solid var(--line);padding:.15em .5em;font-size:clamp(9px,1.1vw,13px);white-space:nowrap;pointer-events:none}
+#prompt b{display:inline-block;background:var(--line);color:#fff;padding:0 .35em;margin-right:.3em}
+#toast{position:absolute;top:25%;left:50%;transform:translate(-50%,-50%);background:#1d1b26e6;color:#fff;border:2px solid #ffd76a;padding:.6em 1.4em;font-size:clamp(12px,1.8vw,20px);opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
+#toast em{font-style:normal;color:#ffd76a;margin-right:.5em}
+#toast.on{opacity:1}
+#panel{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:44%;background:var(--paper);border:3px solid var(--line);box-shadow:4px 4px 0 #0007;padding:1em 1.2em;font-size:clamp(11px,1.4vw,15px)}
+#panel h3{margin:0 0 .6em;font-size:1.1em}
+#panel ul{margin:0;padding-left:1.2em}
+#panel .x{position:absolute;top:.4em;right:.6em;background:none;border:0;font:inherit;cursor:pointer;font-size:1.2em}
+</style>
+<div id="place" class="hide">병원</div>
+<div id="hud" class="hide">
+  <button class="btn" id="bagBtn">배낭</button>
+  <button class="btn" id="questBtn">퀘스트</button>
+</div>
+<div id="prompt" class="hide"></div>
+<div id="toast"></div>
+<div id="panel" class="hide"><button class="x" id="panelX" aria-label="닫기">×</button><h3 id="panelT"></h3><ul id="panelL"></ul></div>
+
+<style>
+#dlg{position:absolute;left:3%;right:3%;bottom:4%;height:30%;cursor:pointer}
+#dlg .face{position:absolute;left:0;bottom:0;width:22%;aspect-ratio:1;border:3px solid var(--line);background:#cfe0ea;image-rendering:pixelated;z-index:1}
+#dlg .box{position:absolute;left:18%;right:0;bottom:0;height:78%;background:var(--paper);border:3px solid var(--line);box-shadow:4px 4px 0 #0007;padding:2.2% 3% 2% 7%}
+#dlg .who{position:absolute;top:-1.5em;left:7%;background:var(--line);color:#fff;padding:.15em .8em;font-size:clamp(11px,1.4vw,16px)}
+#dlg .txt{font-size:clamp(13px,2vw,23px);line-height:1.5}
+#dlg .more{position:absolute;right:2.5%;bottom:8%;font-size:clamp(10px,1.2vw,14px);opacity:.6;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<div id="dlg" class="hide">
+  <canvas class="face" id="face" width="32" height="32"></canvas>
+  <div class="box"><span class="who" id="who"></span><div class="txt" id="txt"></div><div class="more">클릭 ▼</div></div>
+</div>
+</div>
+
+<script>
+{
+const cv=document.getElementById('cv'),g=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=320,H=180;
+
+/* ---------- 픽셀 그리기 도우미 ---------- */
+const rect=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
+function sprite(c,rows,pal,x,y,flip){
+  rows.forEach((r,j)=>{[...r].forEach((ch,i)=>{if(ch==='.')return;const xx=flip?r.length-1-i:i;rect(c,x+xx,y+j,1,1,pal[ch])})});
+}
+const PAL={H:'#3b2a20',S:'#f2c9a0',E:'#1d1b26',C:'#d9534f',D:'#a83a37',P:'#2e3a59',B:'#1d1b26',W:'#fff',R:'#f39a9a'};
+const HEAD={
+  down:['....HHHH....','...HHHHHH...','..HHHHHHHH..','..HSSSSSSH..','..SSESSESS..','..SRSSSSRS..','...SSSSSS...'],
+  up:  ['....HHHH....','...HHHHHH...','..HHHHHHHH..','..HHHHHHHH..','..HHHHHHHH..','..SHHHHHHS..','...SSSSSS...'],
+  side:['....HHHH....','...HHHHHH...','..HHHHHHHH..','..HHHSSSSS..','..HHSSSSES..','..HHSSSSRS..','...SSSSSS...']
+};
+const BODY=['..CCCCCCCC..','.SCCDCCDCCS.','.SCCCCCCCCS.','..CCCCCCCC..','..PPPPPPPP..'];
+function drawKid(x,y,dir,step){
+  const ox=Math.round(x)-6,oy=Math.round(y)-15;
+  const head=dir==='up'?HEAD.up:dir==='down'?HEAD.down:HEAD.side;
+  sprite(g,head,PAL,ox,oy,dir==='left');
+  sprite(g,BODY,PAL,ox,oy+7);
+  const l=step===1?1:0,r=step===2?1:0;
+  rect(g,ox+2,oy+12-l,3,2,PAL.P);rect(g,ox+2,oy+14-l,3,1,PAL.B);
+  rect(g,ox+7,oy+12-r,3,2,PAL.P);rect(g,ox+7,oy+14-r,3,1,PAL.B);
+}
+
+/* ---------- 병실 ---------- */
+const room=document.createElement('canvas');room.width=W;room.height=H;
+const r=room.getContext('2d');
+function buildRoom(){
+  // 바닥 타일
+  for(let y=40;y<H;y+=16)for(let x=0;x<W;x+=16)rect(r,x,y,16,16,(x/16+(y-40)/16)%2?'#e6ecf0':'#dbe3e9');
+  for(let y=40;y<H;y+=16)rect(r,0,y,W,1,'#cdd6dd');
+  // 벽
+  rect(r,0,0,W,40,'#cfe4dc');rect(r,0,30,W,10,'#9fc5b8');rect(r,0,38,W,2,'#6f9e8f');
+  rect(r,0,0,W,2,'#8fb3a6');
+  rect(r,0,0,6,H,'#9fc5b8');rect(r,W-6,0,6,H,'#9fc5b8');rect(r,0,H-3,W,3,'#9fc5b8');
+  // 창문 (밖은 눈 오는 겨울)
+  rect(r,196,6,64,26,'#7a5a3c');rect(r,199,9,58,20,'#2f3f6b');
+  rect(r,199,25,58,4,'#e9f0f7');rect(r,227,9,2,20,'#7a5a3c');rect(r,199,18,58,1,'#7a5a3c');
+  rect(r,194,31,68,3,'#a57e57');
+  // 침대 (할아버지)
+  rect(r,12,26,54,70,'#8a96a3');rect(r,14,28,50,66,'#f4f6f8');
+  rect(r,12,24,54,6,'#5c6b7a');
+  rect(r,20,32,38,12,'#ffffff');rect(r,20,43,38,1,'#d5dce3');
+  rect(r,14,52,50,40,'#8fb8d9');rect(r,14,52,50,4,'#b7d3ea');rect(r,14,88,50,4,'#6f9cc2');
+  for(let i=0;i<5;i++)rect(r,18+i*9,62,1,24,'#7fa9cc');
+  rect(r,12,94,4,4,'#5c6b7a');rect(r,62,94,4,4,'#5c6b7a');
+  // 링거
+  rect(r,74,22,2,62,'#9aa3ab');rect(r,70,20,10,2,'#9aa3ab');rect(r,71,22,6,9,'#dff1fb');rect(r,72,26,4,4,'#a6d6ef');
+  rect(r,71,84,8,2,'#7c858d');
+  // 협탁과 꽃병 (비어 있음)
+  rect(r,84,40,20,16,'#b98a5c');rect(r,84,40,20,3,'#d5a876');rect(r,86,47,16,1,'#8f6640');
+  rect(r,91,33,6,8,'#cfe6f2');rect(r,92,32,4,1,'#9fc6dc');
+  // 의자
+  rect(r,130,52,18,12,'#c9a27a');rect(r,130,44,18,8,'#a57e57');rect(r,131,64,2,6,'#7a5a3c');rect(r,145,64,2,6,'#7a5a3c');
+  // 화분 (겨울이라 잎만)
+  rect(r,290,44,14,12,'#c2734a');rect(r,292,36,4,8,'#5c8f5a');rect(r,298,34,4,10,'#5c8f5a');rect(r,295,32,3,6,'#6fa86c');
+  // 출구 문 (오른쪽 아래)
+  rect(r,W-6,128,6,44,'#7a5a3c');rect(r,W-5,130,5,40,'#b5895e');rect(r,W-5,149,2,2,'#ffd76a');
+  rect(r,272,170,30,6,'#9c6b4a');rect(r,274,171,26,4,'#b98159');
+}
+function drawGrandpa(t){
+  const br=Math.sin(t/700)*0.6;
+  rect(g,31,33,14,10,'#f0c9a4');rect(g,30,32,16,3,'#d7d7d7');rect(g,30,35,2,5,'#d7d7d7');rect(g,44,35,2,5,'#d7d7d7');
+  rect(g,34,37,3,1,'#5a4a40');rect(g,39,37,3,1,'#5a4a40');rect(g,36,40,4,1,'#cfcfcf');
+  rect(g,20,50+br,38,3,'#b7d3ea');
+}
+
+/* ---------- 눈 ---------- */
+const flakes=Array.from({length:40},()=>({x:Math.random()*58,y:Math.random()*20,v:6+Math.random()*8}));
+function drawSnow(dt){
+  g.save();g.beginPath();g.rect(199,9,58,16);g.clip();
+  flakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(f.y/4)*0.05;if(f.y>16){f.y=0;f.x=Math.random()*58}rect(g,199+f.x,9+f.y,1,1,'#fff')});
+  g.restore();
+}
+
+/* ---------- 상태 ---------- */
+const P={x:160,y:112,dir:'down',step:0,anim:0};
+const keys={};
+const S={mode:'title',talked:false,quests:[],bag:[]};
+const SPOTS=[
+  {id:'grandpa',x:72,y:76,label:'대화하기'},
+  {id:'door',x:300,y:150,label:'나가기'}
+];
+const SOLID=[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]];
+const blocked=(x,y)=>SOLID.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
+
+/* ---------- 대사 ---------- */
+const FACE={
+  grandpa:[
+    '................................','..........gggggggggggg..........','........gggggggggggggggg........','.......ggssssssssssssssgg.......',
+    '......gggsssssssssssssssggg.....','......ggsssssssssssssssssgg.....','......gssssssssssssssssssss.....','.....ssssssssssssssssssssss.....',
+    '.....sskkkkkssssssskkkkkkss.....','.....skwwwwwkssssskwwwwwkks.....','.....skwewwwkkkkkkkwweewkss.....','.....skwwwwwksssssskwwwwwks.....',
+    '.....sskkkkkssssssskkkkkkss.....','.....ssssssssssssssssssssss.....','.....ssssssssssnnssssssssss.....','......sssssssssnnsssssssss......',
+    '......ssssssmmmmmmmmmsssss......','......sssssmmmmmmmmmmmssss......','.......sssssssddddsssssss.......','.......sssssssssssssssss........',
+    '........sssssssssssssss.........','..........sssssssssss...........','...........sssssssss............','......bbbbbbbssssbbbbbbb........',
+    '....bbbbbbbbbbllbbbbbbbbbb......','...bbbbbbbbbbbllbbbbbbbbbbb.....','..bbbbbbbbbbbbllbbbbbbbbbbbb....','..bbbbbbbbbbbbllbbbbbbbbbbbb....',
+    '..bbbbbbbbbbbbllbbbbbbbbbbbb....','..bbbbbbbbbbbbllbbbbbbbbbbbb....','..bbbbbbbbbbbbllbbbbbbbbbbbb....','..bbbbbbbbbbbbllbbbbbbbbbbbb....'],
+  player:[
+    '................................','...........hhhhhhhhh............','.........hhhhhhhhhhhhh..........','........hhhhhhhhhhhhhhh.........',
+    '.......hhhhhhhhhhhhhhhhh........','.......hhhhhhhhhhhhhhhhhh.......','......hhhhssssssssssshhhh.......','......hhhssssssssssssshhh.......',
+    '......hhsssssssssssssssshh......','......hsssssssssssssssssh.......','......sssseesssssssseesss.......','......sssseesssssssseesss.......',
+    '......sssssssssssssssssss.......','......srrsssssssssssssrrs.......','......srrssssssnssssssrrs.......','.......sssssssssssssssss........',
+    '.......ssssssmmmmmsssssss.......','........sssssssssssssss.........','.........sssssssssssss..........','...........sssssssss............',
+    '.......ccccccccsssscccccccc.....','.....cccccccccccccccccccccccc...','....ccccccddccccccccddccccccc...','...cccccccddccccccccddcccccccc..',
+    '...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...',
+    '...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...','...cccccccccccccccccccccccccc...']
+};
+const FPAL={g:'#d9d9d9',s:'#f0c9a4',k:'#4a3b33',w:'#eef6ff',e:'#2a2633',n:'#d8a882',m:'#cfcfcf',d:'#b8846a',b:'#9cc3df',l:'#7aa6c9',
+  h:'#3b2a20',r:'#f39a9a',c:'#d9534f'};
+const NAME={grandpa:'할아버지',player:'나'};
+const TALK1=[
+  {who:'grandpa',t:'우리 손주.. 많이 컸구나..'},
+  {who:'player',t:'네 할아버지.. 몸은 좀 어떠세요'},
+  {who:'grandpa',t:'얼마 안 남은 것 같구나..'},
+  {who:'grandpa',t:'겨울이라 그런지 꽃이 보고싶구나'}
+];
+const TALK2=[{who:'grandpa',t:'꽃.. 보고 싶구나..'}];
+let D={lines:null,i:0,shown:0,done:null};
+function openTalk(lines,done){
+  D={lines,i:0,shown:0,done};S.mode='talk';$('dlg').classList.remove('hide');$('prompt').classList.add('hide');showLine();
+}
+function showLine(){
+  const L=D.lines[D.i];$('who').textContent=NAME[L.who];D.shown=0;
+  const f=$('face').getContext('2d');f.clearRect(0,0,32,32);rect(f,0,0,32,32,L.who==='grandpa'?'#cfe0ea':'#f6e3c4');
+  sprite(f,FACE[L.who],FPAL,0,0);
+}
+function advance(){
+  const L=D.lines[D.i];
+  if(D.shown<L.t.length){D.shown=L.t.length;return}
+  D.i++;
+  if(D.i<D.lines.length){showLine();return}
+  $('dlg').classList.add('hide');S.mode='play';D.done&&D.done();
+}
+$('dlg').addEventListener('click',advance);
+
+/* ---------- 퀘스트 알림 ---------- */
+let toastT;
+function toast(html,ms=3000){
+  const el=$('toast');el.innerHTML=html;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),ms);
+}
+function addQuest(q){if(!S.quests.includes(q))S.quests.push(q);toast('<em>퀘스트</em>'+q)}
+
+function interact(id){
+  if(id==='grandpa'){
+    if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
+    else openTalk(TALK2);
+  }else if(id==='door'){
+    toast(S.talked?'밖으로 나가는 장면은 다음 단계에서 만들어요':'할아버지께 먼저 인사드리자',2500);
+  }
+}
+
+/* ---------- 배낭 / 퀘스트 창 ---------- */
+function panel(title,items){
+  $('panelT').textContent=title;
+  $('panelL').innerHTML=items.length?items.map(x=>'<li>'+x+'</li>').join(''):'<li>아직 없어요</li>';
+  $('panel').classList.remove('hide');
+}
+$('bagBtn').onclick=()=>panel('배낭',S.bag);
+$('questBtn').onclick=()=>panel('퀘스트',S.quests);
+$('panelX').onclick=()=>$('panel').classList.add('hide');
+
+/* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
+addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
+  if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
+  if(e.code==='Escape')$('panel').classList.add('hide');
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+$('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
+
+/* ---------- 루프 ---------- */
+let near=null,last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(S.mode==='play'){
+    let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+    if(dx||dy){
+      const len=Math.hypot(dx,dy),sp=62*dt;
+      const nx=P.x+dx/len*sp,ny=P.y+dy/len*sp;
+      if(!blocked(nx,P.y))P.x=nx;
+      if(!blocked(P.x,ny))P.y=ny;
+      P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+      P.anim+=dt*8;P.step=[1,0,2,0][Math.floor(P.anim)%4];
+    }else P.step=0;
+    near=SPOTS.find(s=>Math.hypot(s.x-P.x,s.y-P.y)<24)||null;
+  }else near=null;
+  // 그리기
+  g.drawImage(room,0,0);
+  drawSnow(dt);
+  drawGrandpa(now);
+  drawKid(P.x,P.y,P.dir,P.step);
+  // 상호작용 안내
+  const pr=$('prompt');
+  if(near&&S.mode==='play'){
+    pr.innerHTML='<b>J</b>'+near.label;
+    pr.style.left=(P.x/W*100)+'%';pr.style.top=((P.y-18)/H*100)+'%';
+    pr.classList.remove('hide');
+  }else pr.classList.add('hide');
+  // 타자기 효과
+  if(S.mode==='talk'){
+    const L=D.lines[D.i];
+    if(D.shown<L.t.length)D.shown=Math.min(L.t.length,D.shown+dt*22);
+    $('txt').textContent=L.t.slice(0,Math.floor(D.shown));
+  }
+  requestAnimationFrame(frame);
+}
+buildRoom();
+requestAnimationFrame(frame);
+
+/* 타이틀 화면 눈 */
+const st=$('snowT').getContext('2d');
+const tf=Array.from({length:90},()=>({x:Math.random()*320,y:Math.random()*180,v:8+Math.random()*16}));
+(function snowT(){
+  st.clearRect(0,0,320,180);
+  tf.forEach(f=>{f.y+=f.v/60;if(f.y>180){f.y=0;f.x=Math.random()*320}st.fillStyle='#fff';st.fillRect(Math.round(f.x),Math.round(f.y),1,1)});
+  if(S.mode==='title')requestAnimationFrame(snowT);
+})();
+}
+</script>
 </body>
 </html>
