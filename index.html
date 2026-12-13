@@ -235,12 +235,12 @@ const P={x:160,y:112,dir:'down',step:0,anim:0};
 const keys={};
 const S={mode:'title',talked:false,quests:[],bag:[]};
 const SCENES={
-  hospital:{name:'병원',bg:room,h:H,spawn:[160,112],
+  hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'grandpa',x:72,y:76,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
     solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
     draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t)}},
-  hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,42],
-    spots:[{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
+  hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
+    spots:[{id:'ward',x:160,y:34,label:'할아버지의 병실'},{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
     solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,30],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
     draw:t=>drawHallLights(t)}
 };
@@ -249,12 +249,12 @@ const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
 let locT;
 function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),3000)}
-function goScene(id){
+function goScene(id,at,dir){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
-    SC=SCENES[id];[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;$('place').textContent=SC.name;updateCam();
+    SC=SCENES[id];[P.x,P.y]=at||SC.spawn;P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
     $('fade').style.opacity=0;
-    setTimeout(()=>{S.mode='play';banner(SC.name)},450);
+    setTimeout(()=>{S.mode='play';banner(SC.banner||SC.name)},450);
   },500);
 }
 
@@ -320,6 +320,8 @@ function interact(id){
     else openTalk(TALK2);
   }else if(id==='door'){
     if(S.talked)goScene('hall');else toast('할아버지께 먼저 인사드리자',2500);
+  }else if(id==='ward'){
+    goScene('hospital',[282,152],'left');
   }else if(id==='outside'){
     toast('바깥 장면은 다음 단계에서 만들어요',2500);
   }
@@ -377,7 +379,9 @@ function frame(now){
   const pr=$('prompt');
   if(near&&S.mode==='play'){
     pr.innerHTML='<b>J</b>'+near.label;
-    pr.style.left=(P.x/W*100)+'%';pr.style.top=((P.y-18-camY)/H*100)+'%';
+    const below=P.y-camY<48;
+    pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
+    pr.style.transform=below?'translate(-50%,0)':'translate(-50%,-100%)';
     pr.classList.remove('hide');
   }else pr.classList.add('hide');
   // 타자기 효과
