@@ -77,10 +77,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #dlg .txt{font-size:clamp(13px,2vw,23px);line-height:1.5}
 #dlg .more{position:absolute;right:2.5%;bottom:8%;font-size:clamp(10px,1.2vw,14px);opacity:.6;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
+#dlg .ch{position:absolute;right:3%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.45em;width:34%}
+#dlg .ch button{font:inherit;font-size:clamp(12px,1.6vw,19px);text-align:left;background:#fff;border:3px solid var(--line);padding:.35em .8em;cursor:pointer;box-shadow:3px 3px 0 #0005}
+#dlg .ch button:hover,#dlg .ch button:focus-visible{background:#ffe9a8;outline:none}
+#dlg .ch button b{margin-right:.5em;color:var(--accent)}
+#panel li.done{color:#8a8794;text-decoration:line-through}
 </style>
 <div id="dlg" class="hide">
   <canvas class="face" id="face" width="32" height="32"></canvas>
-  <div class="box"><span class="who" id="who"></span><div class="txt" id="txt"></div><div class="more">클릭 ▼</div></div>
+  <div class="box"><span class="who" id="who"></span><div class="txt" id="txt"></div><div class="more" id="more">클릭 ▼</div><div class="ch" id="ch"></div></div>
 </div>
 </div>
 
@@ -222,6 +227,94 @@ function drawHallLights(t){
   g.restore();
 }
 
+/* ---------- 병원 앞 거리 ---------- */
+const FLOWER={red:'#e4574b',yellow:'#ffd23f',white:'#fbfbf4'};
+const FLOWER_NAME={red:'빨간',yellow:'노란',white:'흰'};
+const street=document.createElement('canvas');street.width=W;street.height=H;
+const st2=street.getContext('2d');
+const CROSS=[248,288],ROAD=[84,148];
+function buildStreet(){
+  const c=st2;
+  // 병원 건물
+  rect(c,0,0,W,62,'#d9dde2');rect(c,0,56,W,6,'#aab1b9');
+  for(let x=8;x<W;x+=34){if(x>120&&x<200)continue;rect(c,x,8,22,16,'#6d8fb0');rect(c,x,8,22,2,'#4f6f8f');rect(c,x,30,22,16,'#6d8fb0');rect(c,x,30,22,2,'#4f6f8f')}
+  rect(c,132,4,56,14,'#fff');rect(c,134,6,52,10,'#e9f1f6');rect(c,153,7,4,8,'#e4574b');rect(c,151,9,8,4,'#e4574b');
+  rect(c,140,24,40,38,'#5e6a75');rect(c,142,26,17,36,'#a9d3ea');rect(c,161,26,17,36,'#a9d3ea');rect(c,159,26,2,36,'#5e6a75');
+  rect(c,144,28,4,30,'#d7eefa');rect(c,163,28,4,30,'#d7eefa');
+  // 윗 인도
+  rect(c,0,62,W,22,'#b3ada3');
+  for(let x=0;x<W;x+=12)for(let y=62;y<84;y+=11)rect(c,x+((y/11)%2?6:0),y,11,10,'#c9c4bb');
+  rect(c,0,62,W,22,'#c9c4bb55');rect(c,0,82,W,2,'#8d877d');
+  // 도로
+  rect(c,0,ROAD[0],W,ROAD[1]-ROAD[0],'#3d3f45');
+  for(let x=0;x<W;x+=24)rect(c,x+4,115,12,2,'#f2d16b');
+  for(let i=0;i<60;i++)rect(c,(i*53)%W,ROAD[0]+(i*29)%64,1,1,'#4a4c53');
+  // 횡단보도
+  for(let y=ROAD[0]+4;y<ROAD[1]-2;y+=8)rect(c,CROSS[0],y,CROSS[1]-CROSS[0],5,'#eeeeea');
+  // 아랫 인도 (눈)
+  rect(c,0,148,W,32,'#b3ada3');rect(c,0,148,W,2,'#8d877d');
+  for(let x=0;x<W;x+=12)for(let y=150;y<H;y+=11)rect(c,x+((y/11)%2?6:0),y,11,10,'#c9c4bb');
+  rect(c,0,170,W,10,'#eef2f6');for(let x=0;x<W;x+=7)rect(c,x,168+(x%3),5,3,'#eef2f6');
+  // 가로등
+  for(const x of [10,304]){rect(c,x,150,4,22,'#3b3f47');rect(c,x-3,148,10,3,'#3b3f47')}
+  // 꽃 수레 (할머니 가게)
+  rect(c,40,44,48,6,'#e4574b');for(let x=40;x<88;x+=8)rect(c,x,44,4,6,'#fff');rect(c,40,50,48,2,'#b8443a');
+  rect(c,42,52,2,16,'#7a5a3c');rect(c,84,52,2,16,'#7a5a3c');
+  rect(c,40,66,48,12,'#a0683a');rect(c,40,66,48,2,'#c08a55');rect(c,44,77,6,6,'#3b3f47');rect(c,78,77,6,6,'#3b3f47');
+  [[46,'red'],[58,'yellow'],[70,'white']].forEach(([x,k])=>{
+    rect(c,x,62,10,6,'#6d8fb0');
+    for(let i=0;i<6;i++)rect(c,x+1+(i%3)*3,56+Math.floor(i/3)*3,3,3,FLOWER[k]);
+    rect(c,x+2,60,6,2,'#5c8f5a');
+  });
+}
+function drawGranny(t){
+  const x=28,y=80,b=Math.round(Math.sin(t/600));
+  rect(g,x-5,y-14+b,10,4,'#d7d7d7');rect(g,x-2,y-16+b,4,3,'#d7d7d7');
+  rect(g,x-4,y-11+b,8,6,'#f0c9a4');rect(g,x-3,y-9+b,1,1,'#2a2633');rect(g,x+2,y-9+b,1,1,'#2a2633');rect(g,x-4,y-7+b,1,1,'#f39a9a');rect(g,x+3,y-7+b,1,1,'#f39a9a');
+  rect(g,x-5,y-5,10,2,'#c0392b');rect(g,x-6,y-3,12,7,'#7d5ba6');rect(g,x-6,y+3,12,1,'#5f4386');
+  rect(g,x-4,y+4,3,2,'#2a2633');rect(g,x+1,y+4,3,2,'#2a2633');
+  if(S.pick&&!S.bought)bouquet(g,x+7,y-6,S.pick);
+}
+function bouquet(c,x,y,k){
+  rect(c,x+2,y+4,1,6,'#5c8f5a');rect(c,x+3,y+4,1,6,'#4f7f4c');rect(c,x+1,y+7,4,3,'#f5e6c8');
+  [[0,0],[3,0],[1,2],[4,2],[2,-1]].forEach(([a,b2])=>{rect(c,x+a,y+b2,2,2,FLOWER[k]);if(k==='white')rect(c,x+a,y+b2+1,2,1,'#d8d8d0')});
+}
+const CARS=[];
+const CAR_COL=['#d9534f','#3e6fa3','#f0b33a','#6aa84f','#e9e9e9','#7d5ba6'];
+for(let i=0;i<3;i++){CARS.push({x:i*120-20,y:100,v:46+i*6,d:1,c:CAR_COL[i]});CARS.push({x:i*120+40,y:132,v:42+i*7,d:-1,c:CAR_COL[i+3]})}
+function drawCar(c,x,y,d,col){
+  x=Math.round(x);
+  rect(c,x,y-6,28,11,col);rect(c,x+1,y-7,26,1,col);
+  rect(c,d>0?x+16:x+3,y-5,9,9,'#b9d9ec');rect(c,d>0?x+5:x+16,y-5,7,9,'#9cc3df');
+  rect(c,d>0?x+27:x,y-4,1,3,'#fff6b0');rect(c,d>0?x+27:x,y+1,1,3,'#fff6b0');
+  rect(c,x+3,y+5,6,2,'#1d1b26');rect(c,x+19,y+5,6,2,'#1d1b26');rect(c,x+3,y-9,6,2,'#1d1b26');rect(c,x+19,y-9,6,2,'#1d1b26');
+}
+const onCross=()=>P.x>CROSS[0]-4&&P.x<CROSS[1]+4&&P.y>ROAD[0]&&P.y<ROAD[1]+6;
+function drawCars(dt){
+  const lanes=[1,-1];
+  for(const d of lanes){
+    const lane=CARS.filter(c=>c.d===d).sort((a,b)=>d>0?b.x-a.x:a.x-b.x);
+    lane.forEach((c,i)=>{
+      let go=S.mode==='play'||S.mode==='talk';
+      const front=d>0?c.x+28:c.x;
+      if(onCross()&&(d>0?front>CROSS[0]-40&&front<=CROSS[0]-2:front<CROSS[1]+40&&front>=CROSS[1]+2))go=false;
+      const ahead=lane[i-1];
+      if(ahead&&Math.abs(ahead.x-c.x)<36)go=false;
+      if(go)c.x+=c.v*d*dt;
+      if(d>0&&c.x>W+30)c.x=-60;if(d<0&&c.x<-60)c.x=W+30;
+      drawCar(g,c.x,c.y,d,c.c);
+      if(S.mode==='play'&&P.x+4>c.x&&P.x-4<c.x+28&&P.y>c.y-8&&P.y-6<c.y+6){P.y=74;P.dir='down';toast('차 조심! 횡단보도로 건너자',2200)}
+    });
+  }
+}
+const sflakes=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,v:10+Math.random()*14}));
+function drawFlakes(dt){sflakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(f.y/9)*.15;if(f.y>H){f.y=-2;f.x=Math.random()*W}rect(g,f.x,f.y,1,1,'#ffffffcc')})}
+function drawVase(){
+  if(!S.given)return;
+  [[90,28],[93,26],[96,28],[91,31],[95,31]].forEach(([x,y])=>{rect(g,x,y,3,3,FLOWER[S.pick]);if(S.pick==='white')rect(g,x,y+2,3,1,'#d8d8d0')});
+  rect(g,93,30,1,4,'#5c8f5a');rect(g,94,30,1,4,'#4f7f4c');
+}
+
 /* ---------- 눈 ---------- */
 const flakes=Array.from({length:40},()=>({x:Math.random()*58,y:Math.random()*20,v:6+Math.random()*8}));
 function drawSnow(dt){
@@ -233,17 +326,22 @@ function drawSnow(dt){
 /* ---------- 상태 ---------- */
 const P={x:160,y:112,dir:'down',step:0,anim:0};
 const keys={};
-const S={mode:'title',talked:false,quests:[],bag:[]};
+const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
-    spots:[{id:'grandpa',x:72,y:76,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
+    spots:[{id:'grandpa',x:74,y:84,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
     solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
-    draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t)}},
+    draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t);drawVase()}},
   hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
     spots:[{id:'ward',x:160,y:34,label:'할아버지의 병실'},{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
+    // 복도 끝 → 거리
     solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,30],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
     draw:t=>drawHallLights(t)}
 };
+SCENES.street={name:'병원 앞',bg:street,h:H,spawn:[160,72],
+  spots:[{id:'entrance',x:160,y:64,label:'병원으로 들어가기'},{id:'granny',x:30,y:84,label:'말 걸기'}],
+  solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,36],[20,70,16,10],[6,150,14,22],[300,150,14,22]],
+  draw:(t,dt)=>{drawGranny(t);drawCars(dt);drawFlakes(dt)}};
 let SC=SCENES.hospital,camY=0;
 const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
@@ -281,7 +379,15 @@ const FACE={
 };
 const FPAL={g:'#d9d9d9',s:'#f0c9a4',k:'#4a3b33',w:'#eef6ff',e:'#2a2633',n:'#d8a882',m:'#cfcfcf',d:'#b8846a',b:'#9cc3df',l:'#7aa6c9',
   h:'#3b2a20',r:'#f39a9a',c:'#d9534f'};
-const NAME={grandpa:'할아버지',player:'나'};
+const NAME={grandpa:'할아버지',player:'나',granny:'꽃 파는 할머니'};
+function grannyFace(f){
+  rect(f,0,0,32,32,'#f3e3ef');
+  rect(f,11,1,10,5,'#d7d7d7');rect(f,7,5,18,6,'#d7d7d7');rect(f,6,9,3,8,'#d7d7d7');rect(f,23,9,3,8,'#d7d7d7');
+  rect(f,9,9,14,13,'#f0c9a4');rect(f,8,12,16,8,'#f0c9a4');
+  rect(f,11,13,3,2,'#2a2633');rect(f,18,13,3,2,'#2a2633');rect(f,10,11,4,1,'#bdbdbd');rect(f,18,11,4,1,'#bdbdbd');
+  rect(f,9,16,3,2,'#f39a9a');rect(f,20,16,3,2,'#f39a9a');rect(f,15,16,2,2,'#d8a882');rect(f,13,19,6,1,'#b8846a');
+  rect(f,10,22,12,2,'#e8b892');rect(f,8,23,16,3,'#c0392b');rect(f,3,26,26,6,'#7d5ba6');rect(f,14,26,4,6,'#c0392b');
+}
 const TALK1=[
   {who:'grandpa',t:'우리 손주.. 많이 컸구나..'},
   {who:'player',t:'네 할아버지.. 몸은 좀 어떠세요'},
@@ -295,12 +401,19 @@ function openTalk(lines,done){
 }
 function showLine(){
   const L=D.lines[D.i];$('who').textContent=NAME[L.who];D.shown=0;
-  const f=$('face').getContext('2d');f.clearRect(0,0,32,32);rect(f,0,0,32,32,L.who==='grandpa'?'#cfe0ea':'#f6e3c4');
-  sprite(f,FACE[L.who],FPAL,0,0);
+  const f=$('face').getContext('2d');f.clearRect(0,0,32,32);
+  if(L.who==='granny')grannyFace(f);else{rect(f,0,0,32,32,L.who==='grandpa'?'#cfe0ea':'#f6e3c4');sprite(f,FACE[L.who],FPAL,0,0)}
+  $('ch').innerHTML='';$('more').style.display=L.choices?'none':'';
+}
+function showChoices(){
+  const L=D.lines[D.i];if(!L.choices||$('ch').children.length)return;
+  L.choices.forEach(([label,fn],i)=>{const b=document.createElement('button');b.innerHTML='<b>'+(i+1)+'</b>';b.append(label);
+    b.onclick=e=>{e.stopPropagation();$('ch').innerHTML='';fn()};$('ch').append(b)});
 }
 function advance(){
   const L=D.lines[D.i];
   if(D.shown<L.t.length){D.shown=L.t.length;return}
+  if(L.choices)return;
   D.i++;
   if(D.i<D.lines.length){showLine();return}
   $('dlg').classList.add('hide');S.mode='play';D.done&&D.done();
@@ -312,19 +425,45 @@ let toastT;
 function toast(html,ms=3000){
   const el=$('toast');el.innerHTML=html;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),ms);
 }
-function addQuest(q){if(!S.quests.includes(q))S.quests.push(q);toast('<em>퀘스트</em>'+q)}
+function addQuest(q){if(!S.quests.some(x=>x.t===q))S.quests.push({t:q,done:false});toast('<em>퀘스트</em>'+q)}
+function doneQuest(q){const x=S.quests.find(x=>x.t===q);if(x)x.done=true;toast('<em>퀘스트 완료</em>'+q)}
+const won=n=>n.toLocaleString('ko-KR')+'원';
 
 function interact(id){
   if(id==='grandpa'){
     if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
+    else if(S.bought&&!S.given)openTalk([
+      {who:'player',t:'할아버지, 꽃 사 왔어요.'},
+      {who:'grandpa',t:'(대사 예정)'}
+    ],()=>{S.given=true;doneQuest('할아버지께 꽃을 드리자')});
+    else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
   }else if(id==='door'){
     if(S.talked)goScene('hall');else toast('할아버지께 먼저 인사드리자',2500);
   }else if(id==='ward'){
     goScene('hospital',[282,152],'left');
   }else if(id==='outside'){
-    toast('바깥 장면은 다음 단계에서 만들어요',2500);
+    goScene('street');
+  }else if(id==='entrance'){
+    goScene('hall',[160,318],'up');
+  }else if(id==='granny'){
+    if(S.bought)openTalk([{who:'granny',t:'고마워... 진심이 전해지길..'}]);
+    else openTalk([
+      {who:'granny',t:'무슨 꽃?..'},
+      {who:'player',t:'',choices:[['빨간 꽃',()=>pick('red')],['노란 꽃',()=>pick('yellow')],['흰 꽃',()=>pick('white')]]}
+    ]);
   }
+}
+function pick(k){
+  S.pick=k;
+  openTalk([
+    {who:'granny',t:'다섯 송이 다발에 7천원이야..'},
+    {who:'player',t:'',choices:[['돈을 낸다 (7,000원)',pay],['안 낸다',()=>{S.pick=null;openTalk([{who:'granny',t:'다음에 다시 와...'}])}]]}
+  ]);
+}
+function pay(){
+  S.money-=7000;S.bought=true;
+  openTalk([{who:'granny',t:'고마워... 진심이 전해지길..'}],()=>{doneQuest('밖에 나가서 꽃을 사자');setTimeout(()=>addQuest('할아버지께 꽃을 드리자'),3200)});
 }
 
 /* ---------- 배낭 / 퀘스트 창 ---------- */
@@ -336,8 +475,8 @@ function panel(title,items){
   $('panelL').innerHTML=items.length?items.map(x=>'<li>'+x+'</li>').join(''):'<li>아직 없어요</li>';
   $('panel').classList.remove('hide');openPanel=title;
 }
-$('bagBtn').onclick=e=>{e.stopPropagation();panel('배낭',S.bag)};
-$('questBtn').onclick=e=>{e.stopPropagation();panel('퀘스트',S.quests)};
+$('bagBtn').onclick=e=>{e.stopPropagation();panel('배낭',['돈 '+won(S.money)].concat(S.bought&&!S.given?[FLOWER_NAME[S.pick]+' 꽃다발 (다섯 송이)']:[]))};
+$('questBtn').onclick=e=>{e.stopPropagation();panel('퀘스트',S.quests.map(q=>q.done?'<s>'+q.t+'</s>':q.t))};
 $('panelX').onclick=e=>{e.stopPropagation();closePanel()};
 // 창이 열려 있을 때 화면 아무 곳이나 누르면 닫기
 addEventListener('click',()=>{if(openPanel)closePanel()});
@@ -345,6 +484,7 @@ addEventListener('click',()=>{if(openPanel)closePanel()});
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
   keys[e.code]=true;
+  if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
   if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
   if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
   if(e.code==='Escape'&&openPanel)closePanel();
@@ -370,15 +510,16 @@ function frame(now){
     updateCam();
   }else near=null;
   // 그리기
-  g.save();g.translate(0,-camY);
+  g.clearRect(0,0,W,H);g.save();g.translate(0,-camY);
   g.drawImage(SC.bg,0,0);
   drawKid(P.x,P.y,P.dir,P.step);
+  if(S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
   g.restore();
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
-    pr.innerHTML='<b>J</b>'+near.label;
+    pr.innerHTML='<b>J</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':near.label);
     const below=P.y-camY<48;
     pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
     pr.style.transform=below?'translate(-50%,0)':'translate(-50%,-100%)';
@@ -389,10 +530,11 @@ function frame(now){
     const L=D.lines[D.i];
     if(D.shown<L.t.length)D.shown=Math.min(L.t.length,D.shown+dt*22);
     $('txt').textContent=L.t.slice(0,Math.floor(D.shown));
+    if(D.shown>=L.t.length)showChoices();
   }
   requestAnimationFrame(frame);
 }
-buildRoom();buildHall();
+buildRoom();buildHall();buildStreet();
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
