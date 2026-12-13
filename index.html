@@ -417,6 +417,86 @@ const SCENES={
     solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,30],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
     draw:t=>drawHallLights(t)}
 };
+/* ---------- 이름 모를 방 '?' (지옥 같은 느낌) ---------- */
+const voidc=document.createElement('canvas');voidc.width=W;voidc.height=H;
+function buildVoid(){
+  const c=voidc.getContext('2d');
+  rect(c,0,0,W,H,'#1a0406');
+  // 바닥: 검붉은 돌
+  for(let y=34;y<H;y+=14)for(let x=((y/14)%2?-9:0);x<W;x+=18){rect(c,x+1,y+1,16,12,((x*7+y*3)%5)?'#3b0a0e':'#320709');rect(c,x+3,y+3,4,1,'#4a1014')}
+  // 바닥 틈 (빛나는 금)
+  [[40,120,30],[200,150,40],[120,70,24],[250,96,26],[70,160,22]].forEach(([x,y,l])=>{for(let i=0;i<l;i++)rect(c,x+i,y+Math.round(Math.sin(i*.7)*2),1,1,'#9e1a1a')});
+  // 벽 (위·왼쪽·오른쪽)
+  for(let y=0;y<34;y+=8)for(let x=((y/8)%2?-6:0);x<W;x+=12)rect(c,x+1,y+1,11,7,'#2a0508');
+  rect(c,0,30,W,4,'#120203');
+  for(const x0 of [0,W-14])for(let y=0;y<H;y+=8)for(let x=x0+((y/8)%2?-3:0);x<x0+14;x+=7)rect(c,Math.max(x0,x+1),y+1,6,7,'#2a0508');
+  rect(c,13,34,1,H,'#120203');rect(c,W-14,34,1,H,'#120203');
+  // 위쪽 가운데 좁은 입구
+  rect(c,146,0,28,34,'#050101');rect(c,144,0,2,34,'#4a1014');rect(c,174,0,2,34,'#4a1014');
+}
+SCENES.void={name:'?',bg:voidc,h:H,spawn:[160,112],spots:[],
+  solid:[[0,0,W,36],[0,0,16,H],[W-16,0,16,H],[0,H-4,W,4]],
+  draw:(t,dt)=>drawEmbers(t,dt)};
+const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*12}));
+function drawEmbers(t,dt){
+  embers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/7)*.2;if(e.y<34){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,Math.random()<.5?'#ff5a3a':'#c0182a')});
+  const a=.18+Math.sin(t/300)*.05;
+  const gr=g.createRadialGradient(W/2,H/2,30,W/2,H/2,200);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,`rgba(0,0,0,${.55+a})`);
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+}
+
+/* ---------- 컷신: 할아버지 몸에서 원혼이 나와 주인공에게 ---------- */
+let CUT=null;
+const SOUL=['#c0182a','#ff3b3b','#7a0a12','#0d0507','#1e0408','#0d0507'];
+function startCut(){
+  if(SC!==SCENES.hospital){
+    S.mode='fade';$('fade').style.opacity=1;
+    setTimeout(()=>{SC=SCENES.hospital;[P.x,P.y]=[100,96];P.dir='left';camY=0;$('fade').style.opacity=0;setTimeout(startCut,500)},500);return;
+  }
+  S.mode='cut';CUT={t:0,parts:[],shake:0,dark:0};P.lying=false;
+  ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
+}
+function drawKidLying(x,y){
+  const ox=Math.round(x)-8,oy=Math.round(y)-5;
+  rect(g,ox,oy,6,6,'#3b2a20');rect(g,ox+2,oy+1,4,4,'#f2c9a0');rect(g,ox+3,oy+2,1,1,'#1d1b26');
+  rect(g,ox+6,oy,7,6,'#d9534f');rect(g,ox+13,oy,4,6,'#2e3a59');rect(g,ox+17,oy,1,2,'#1d1b26');rect(g,ox+17,oy+4,1,2,'#1d1b26');
+}
+function cutUpdate(dt,now){
+  const C=CUT;C.t+=dt;const t=C.t;
+  const GX=38,GY=40,CX=58,CY=14;
+  // 1) 스며 나옴 (0~1.4s) 2) 머리 위에 모임 (~3.4s) 3) 주인공에게 날아듦 (~5.2s)
+  if(t<3.4&&Math.random()<(t<1.4?.6:1))for(let k=0;k<2;k++)C.parts.push({x:GX+rnd(-10,10),y:GY+rnd(-4,10),vx:rnd(-6,6),vy:rnd(-20,-8),c:SOUL[Math.floor(Math.random()*SOUL.length)],s:Math.random()<.3?3:2,a:Math.random()*6});
+  C.shake=t<1.4?t*.6:t<3.4?1:t<5.4?2.2:Math.max(0,2.2-(t-5.4)*2);
+  C.dark=Math.min(1,t<5.2?t/9:.58+(t-5.2)*.35);
+  C.parts.forEach(p=>{
+    p.a+=dt*3;
+    if(t<1.4){p.x+=p.vx*dt+Math.sin(p.a)*.3;p.y+=p.vy*dt}
+    else if(t<3.4){const dx=CX-p.x,dy=CY-p.y;p.vx=p.vx*.94+dx*.06+Math.cos(p.a)*2;p.vy=p.vy*.94+dy*.06+Math.sin(p.a)*2;p.x+=p.vx*dt*6;p.y+=p.vy*dt*6}
+    else{const dx=P.x-p.x,dy=(P.y-8)-p.y,d=Math.hypot(dx,dy)||1;const sp=22+(t-3.4)*38;p.x+=dx/d*sp*dt+Math.sin(p.a*2)*.6;p.y+=dy/d*sp*dt-Math.max(0,4.2-t)*14*dt;if(d<4)p.dead=true}
+  });
+  C.parts=C.parts.filter(p=>!p.dead);
+  if(t>5.3&&!P.lying){P.lying=true}
+  if(t>7.6&&!C.moved){C.moved=true;
+    SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[];
+  }
+  if(t>10.4){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
+}
+function cutDraw(now){
+  const C=CUT,t=C.t;
+  if(!C.moved){
+    C.parts.forEach(p=>{rect(g,p.x,p.y,p.s,p.s,p.c);if(p.c[1]==='0'||p.c==='#1e0408')rect(g,p.x,p.y+p.s,p.s,1,'#7a0a1288')});
+    if(t>1.8&&t<3.6&&Math.floor(now/180)%5){rect(g,52,11,2,2,'#ff2a2a');rect(g,62,11,2,2,'#ff2a2a')}
+    if(t>3.4&&t<5.4&&Math.floor(now/90)%2)rect(g,P.x-6,P.y-15,12,15,'#ff000033');
+  }
+}
+function cutOverlay(){
+  const C=CUT,t=C.t;
+  let a=C.dark;
+  if(C.moved)a=t<8.2?1:Math.max(0,1-(t-8.2)/1.6);
+  g.fillStyle=`rgba(${C.moved?0:20},0,${C.moved?0:4},${a})`;g.fillRect(0,0,W,H);
+  if(!C.moved&&t>1){const v=g.createRadialGradient(W/2,H/2,20,W/2,H/2,190);v.addColorStop(0,'rgba(120,0,10,0)');v.addColorStop(1,`rgba(120,0,10,${Math.min(.6,(t-1)/4)})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
+}
+
 SCENES.street={name:'병원 앞',bg:street,h:H,spawn:[160,72],
   spots:[{id:'entrance',x:160,y:64,label:'병원으로 들어가기'},{id:'granny',x:30,y:84,label:'말 걸기'}],
   solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,36],[20,70,16,10],[6,150,14,22],[300,150,14,22],[232,74,6,10],[294,72,6,12],[297,168,6,10],[242,164,6,10],
@@ -531,7 +611,7 @@ function nextPage(){if(notePg<NOTE.length-1){notePg++;showNote()}}
 $('note').addEventListener('click',nextPage);
 $('noteX').onclick=e=>{
   e.stopPropagation();$('note').classList.add('hide');S.mode='play';
-  if(!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}])}
+  if(!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}],startCut)}
 };
 
 function interact(id){
@@ -617,6 +697,7 @@ $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach
 $('retry').onclick=e=>{
   e.stopPropagation();
   Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false});
+  CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
   lightT=0;seedCars();
@@ -644,12 +725,17 @@ function frame(now){
     updateCam();
   }else near=null;
   // 그리기
-  g.clearRect(0,0,W,H);g.save();g.translate(0,-camY);
+  if(CUT)cutUpdate(dt,now);
+  g.clearRect(0,0,W,H);g.save();
+  if(CUT&&CUT.shake)g.translate(Math.round(rnd(-1,1)*CUT.shake),Math.round(rnd(-1,1)*CUT.shake));
+  g.translate(0,-camY);
   g.drawImage(SC.bg,0,0);
-  drawKid(P.x,P.y,P.dir,P.step);
+  if(P.lying)drawKidLying(P.x,P.y);else drawKid(P.x,P.y,P.dir,P.step);
   if(S.holding&&S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
+  if(CUT)cutDraw(now);
   g.restore();
+  if(CUT)cutOverlay();
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
@@ -668,7 +754,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-buildRoom();buildHall();buildStreet();
+buildRoom();buildHall();buildStreet();buildVoid();
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
