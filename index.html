@@ -160,10 +160,9 @@ const room=document.createElement('canvas');room.width=W;room.height=H;
 const r=room.getContext('2d');
 function buildRoom(){
   // 바닥 타일
-  for(let y=40;y<H;y+=16)for(let x=0;x<W;x+=16)rect(r,x,y,16,16,(x/16+(y-40)/16)%2?'#e6ecf0':'#dbe3e9');
-  for(let y=40;y<H;y+=16)rect(r,0,y,W,1,'#cdd6dd');
+  for(let y=36;y<H;y+=16)for(let x=0;x<W;x+=16){rect(r,x,y,16,16,(x/16+(y-36)/16)%2?'#e6ecf0':'#dbe3e9');rect(r,x,y,16,1,'#cdd6dd');rect(r,x,y,1,16,'#d3dbe1')}
   // 벽
-  rect(r,0,0,W,40,'#cfe4dc');rect(r,0,30,W,10,'#9fc5b8');rect(r,0,38,W,2,'#6f9e8f');
+  rect(r,0,0,W,36,'#cfe4dc');rect(r,0,26,W,10,'#9fc5b8');rect(r,0,34,W,2,'#6f9e8f');
   rect(r,0,0,W,2,'#8fb3a6');
   rect(r,0,0,6,H,'#9fc5b8');rect(r,W-6,0,6,H,'#9fc5b8');rect(r,0,H-3,W,3,'#9fc5b8');
   // 창문 (밖은 눈 오는 겨울)
@@ -226,9 +225,9 @@ function buildHall(){
   rect(h,88,0,8,HALL_H,'#4a2a18');rect(h,92,0,4,HALL_H,'#7a4c2c');
   rect(h,224,0,8,HALL_H,'#4a2a18');rect(h,224,0,4,HALL_H,'#7a4c2c');
   // 나무 마루
-  for(let y=0;y<HALL_H;y+=8){
-    rect(h,96,y,128,8,(y/8)%2?'#a0683a':'#946033');rect(h,96,y+7,128,1,'#7a4c28');
-    const off=((y/8)*37)%128;rect(h,96+off,y,1,7,'#7a4c28');rect(h,96+(off+64)%128,y,1,7,'#7a4c28');
+  for(let y=4;y<HALL_H;y+=16)for(let x=96;x<224;x+=16){
+    rect(h,x,y,16,16,((x/16)+(y-4)/16)%2?'#a0683a':'#946033');rect(h,x,y+7,16,1,'#86552f');
+    rect(h,x,y+15,16,1,'#6f4424');rect(h,x+15,y,1,16,'#6f4424');
   }
   // 긴 카펫
   rect(h,134,24,52,HALL_H-56,'#7e2d20');rect(h,136,26,48,HALL_H-60,'#b8552e');
@@ -270,7 +269,7 @@ const FLOWER={red:'#e4574b',yellow:'#ffd23f',white:'#fbfbf4'};
 const FLOWER_NAME={red:'빨간',yellow:'노란',white:'흰'};
 const street=document.createElement('canvas');street.width=W;street.height=H;
 const st2=street.getContext('2d');
-const CROSS=[248,288],ROAD=[84,148];
+const CROSS=[240,288],ROAD=[84,148];
 function buildStreet(){
   const c=st2;
   // 병원 건물
@@ -281,7 +280,7 @@ function buildStreet(){
   rect(c,144,28,4,30,'#d7eefa');rect(c,163,28,4,30,'#d7eefa');
   // 윗 인도
   rect(c,0,62,W,22,'#b3ada3');
-  for(let x=0;x<W;x+=12)for(let y=62;y<84;y+=11)rect(c,x+((y/11)%2?6:0),y,11,10,'#c9c4bb');
+  for(let x=0;x<W;x+=16)for(let y=52;y<84;y+=16)rect(c,x,Math.max(62,y),15,y+15-Math.max(62,y),'#c9c4bb');
   rect(c,0,62,W,22,'#c9c4bb55');rect(c,0,82,W,2,'#8d877d');
   // 도로
   rect(c,0,ROAD[0],W,ROAD[1]-ROAD[0],'#3d3f45');
@@ -291,7 +290,7 @@ function buildStreet(){
   for(let y=ROAD[0]+4;y<ROAD[1]-2;y+=8)rect(c,CROSS[0],y,CROSS[1]-CROSS[0],5,'#eeeeea');
   // 아랫 인도 (눈)
   rect(c,0,148,W,32,'#b3ada3');rect(c,0,148,W,2,'#8d877d');
-  for(let x=0;x<W;x+=12)for(let y=150;y<H;y+=11)rect(c,x+((y/11)%2?6:0),y,11,10,'#c9c4bb');
+  for(let x=0;x<W;x+=16)for(let y=148;y<H;y+=16)rect(c,x,y+(y===148?2:0),15,y===148?13:15,'#c9c4bb');
   rect(c,0,170,W,10,'#eef2f6');for(let x=0;x<W;x+=7)rect(c,x,168+(x%3),5,3,'#eef2f6');
   // 가로등
   for(const x of [10,304]){rect(c,x,150,4,22,'#3b3f47');rect(c,x-3,148,10,3,'#3b3f47')}
@@ -405,7 +404,11 @@ function drawSnow(dt){
 }
 
 /* ---------- 상태 ---------- */
-const P={x:160,y:112,dir:'down',step:0,anim:0};
+const P={x:168,y:115,cx:10,cy:6,dir:'down',step:0,alt:0,mv:null};
+// 좀비고처럼 한 번에 한 칸(16px)씩 이동
+const GRID=16,GOY=4,STEP=.2;
+const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
+const keyOrder=[];
 const keys={};
 const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[]};
 const SCENES={
@@ -416,7 +419,7 @@ const SCENES={
   hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
     spots:[{id:'ward',x:160,y:34,label:'할아버지의 병실'},{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
     // 복도 끝 → 거리
-    solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,30],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
+    solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,36],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
     draw:t=>drawHallLights(t)}
 };
 /* ---------- 이름 모를 방 '?' (지옥 같은 느낌) ---------- */
@@ -425,7 +428,7 @@ function buildVoid(){
   const c=voidc.getContext('2d');
   rect(c,0,0,W,H,'#1a0406');
   // 바닥: 검붉은 돌
-  for(let y=34;y<H;y+=14)for(let x=((y/14)%2?-9:0);x<W;x+=18){rect(c,x+1,y+1,16,12,((x*7+y*3)%5)?'#3b0a0e':'#320709');rect(c,x+3,y+3,4,1,'#4a1014')}
+  for(let y=36;y<H;y+=16)for(let x=0;x<W;x+=16){rect(c,x+1,y+1,15,15,((x*7+y*3)%5)?'#3b0a0e':'#320709');rect(c,x+3,y+3,4,1,'#4a1014')}
   // 바닥 틈 (빛나는 금)
   [[40,120,30],[200,150,40],[120,70,24],[250,96,26],[70,160,22]].forEach(([x,y,l])=>{for(let i=0;i<l;i++)rect(c,x+i,y+Math.round(Math.sin(i*.7)*2),1,1,'#9e1a1a')});
   // 벽 (위·왼쪽·오른쪽)
@@ -448,7 +451,7 @@ function buildInner(){
   const c=inner.getContext('2d');
   rect(c,0,0,W,H,'#2a1210');
   // 붉은 돌바닥
-  for(let y=36;y<H;y+=12)for(let x=((y/12)%2?-8:0);x<W;x+=16){rect(c,x+1,y+1,14,10,((x*5+y*7)%4)?'#5a1d1a':'#4e1815');rect(c,x+2,y+2,5,1,'#6e2622')}
+  for(let y=36;y<H;y+=16)for(let x=0;x<W;x+=16){rect(c,x+1,y+1,15,15,((x*5+y*7)%4)?'#5a1d1a':'#4e1815');rect(c,x+2,y+2,5,1,'#6e2622')}
   // 주황빛 금
   [[50,80,26],[120,160,34],[210,140,30],[260,100,20],[100,60,18]].forEach(([x,y,l])=>{for(let i=0;i<l;i++)rect(c,x+i,y+Math.round(Math.sin(i*.6)*2),1,1,i%5?'#c4541a':'#ff8a2a')});
   // 벽
@@ -511,7 +514,7 @@ const SOUL=['#c0182a','#ff3b3b','#7a0a12','#0d0507','#1e0408','#0d0507'];
 function startCut(){
   if(SC!==SCENES.hospital){
     S.mode='fade';$('fade').style.opacity=1;
-    setTimeout(()=>{SC=SCENES.hospital;[P.x,P.y]=[100,96];P.dir='left';camY=0;$('fade').style.opacity=0;setTimeout(startCut,500)},500);return;
+    setTimeout(()=>{SC=SCENES.hospital;place(100,96);P.dir='left';camY=0;$('fade').style.opacity=0;setTimeout(startCut,500)},500);return;
   }
   S.mode='cut';CUT={t:0,parts:[],shake:0,dark:0,spawned:0};P.lying=false;
   ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
@@ -567,7 +570,7 @@ function cutUpdate(dt,now){
   });
   C.parts=C.parts.filter(p=>!p.dead);
   if(t>4.8&&!P.lying)P.lying=true;
-  if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[]}
+  if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;place(...SC.spawn);camY=0;$('place').textContent='?';C.parts=[]}
   if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
 }
 function cutDraw(now){
@@ -595,18 +598,25 @@ function cutOverlay(){
 
 SCENES.street={name:'병원 앞',bg:street,h:H,spawn:[160,72],
   spots:[{id:'entrance',x:160,y:64,label:'병원으로 들어가기'},{id:'granny',x:30,y:84,label:'말 걸기'}],
-  solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,36],[20,70,16,10],[6,150,14,22],[300,150,14,22],[232,74,6,10],[294,72,6,12],[297,168,6,10],[242,164,6,10],
-    [0,84,248,64],[288,84,32,64]], // 차도는 횡단보도(248~288)로만 지나갈 수 있음
+  solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,32],[20,70,16,10],[6,150,14,22],[300,150,14,22],[232,74,6,10],[294,72,6,12],[297,168,6,10],[242,164,6,10],
+    [0,84,240,64],[288,84,32,64]], // 차도는 횡단보도(240~288)로만 지나갈 수 있음
   draw:(t,dt)=>{drawGranny(t);drawCars(dt);drawSignals(t);drawFlakes(dt)}};
 let SC=SCENES.hospital,camY=0;
-const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
+const cellFree=(cx,cy)=>{const x=cx*GRID+8,y=GOY+cy*GRID+11;
+  if(x<0||x>W||y<0||y>SC.h)return false;
+  return !SC.solid.some(([a,b,w,h])=>x>a&&x<a+w&&y>b&&y<b+h)};
+function place(x,y){
+  let cx=Math.floor(x/GRID),cy=Math.floor((y-GOY-1)/GRID);
+  if(!cellFree(cx,cy))outer:for(let r=1;r<6;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(cellFree(cx+dx,cy+dy)){cx+=dx;cy+=dy;break outer}
+  P.cx=cx;P.cy=cy;P.x=cx*GRID+8;P.y=GOY+cy*GRID+15;P.mv=null;P.step=0;
+}
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
 let locT;
 function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.toggle('dark',!!SC.dark);el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),1350)}
 function goScene(id,at,dir){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
-    SC=SCENES[id];if(id==='street')seedCars();[P.x,P.y]=at||SC.spawn;P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
+    SC=SCENES[id];if(id==='street')seedCars();place(...(at||SC.spawn));P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
     $('fade').style.opacity=0;
     setTimeout(()=>{S.mode='play';banner(SC.banner||SC.name)},450);
   },500);
@@ -788,6 +798,7 @@ addEventListener('click',()=>{if(openPanel)closePanel()});
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
   keys[e.code]=true;
+  if(KEYDIR[e.code]&&!keyOrder.includes(e.code))keyOrder.push(e.code);
   if(S.mode==='note'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
   if(S.mode==='note'&&e.code==='Escape'){$('noteX').click();return}
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
@@ -795,14 +806,15 @@ addEventListener('keydown',e=>{
   if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
   if(e.code==='Escape'&&openPanel)closePanel();
 });
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{keys[e.code]=false;const i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});
+addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
   Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[]});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
-  SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
+  SC=SCENES.hospital;place(...SC.spawn);P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
   lightT=0;seedCars();
   ['dead','hud','place','dlg','prompt'].forEach(i=>$(i).classList.add('hide'));
   $('toast').classList.remove('on');$('loc').classList.remove('on');
@@ -814,15 +826,17 @@ let near=null,last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(S.mode==='play'){
-    let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0),dy=(keys.KeyS?1:0)-(keys.KeyW?1:0);
-    if(dx||dy){
-      const len=Math.hypot(dx,dy),sp=62*dt;
-      const nx=P.x+dx/len*sp,ny=P.y+dy/len*sp;
-      if(!blocked(nx,P.y))P.x=nx;
-      if(!blocked(P.x,ny))P.y=ny;
-      P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
-      P.anim+=dt*8;P.step=[1,0,2,0][Math.floor(P.anim)%4];
-    }else P.step=0;
+    if(!P.mv){
+      const k=keyOrder[keyOrder.length-1];
+      if(k){const [d,dx,dy]=KEYDIR[k];P.dir=d;
+        if(cellFree(P.cx+dx,P.cy+dy)){P.cx+=dx;P.cy+=dy;P.alt^=1;P.mv={fx:P.x,fy:P.y,tx:P.cx*GRID+8,ty:GOY+P.cy*GRID+15,u:0}}}
+    }
+    if(P.mv){
+      const m=P.mv;m.u=Math.min(1,m.u+dt/STEP);
+      P.x=m.fx+(m.tx-m.fx)*m.u;P.y=m.fy+(m.ty-m.fy)*m.u;
+      P.step=m.u<.6?(P.alt?1:2):0;
+      if(m.u>=1){P.mv=null;P.step=0}
+    }
     near=null;let best=24;
     for(const sp of SC.spots){if(sp.when&&!sp.when())continue;const dd=Math.hypot(sp.x-P.x,sp.y-P.y);if(dd<best){best=dd;near=sp}}
     updateCam();
@@ -858,6 +872,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 buildRoom();buildHall();buildStreet();buildVoid();buildInner();
+place(...SC.spawn);
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
