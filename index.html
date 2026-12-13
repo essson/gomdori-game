@@ -406,7 +406,7 @@ function drawSnow(dt){
 /* ---------- 상태 ---------- */
 const P={x:168,y:115,cx:10,cy:6,dir:'down',step:0,alt:0,mv:null};
 // 좀비고처럼 한 번에 한 칸(16px)씩 이동
-const GRID=16,GOY=4,STEP=.2;
+const GRID=16,GOY=4,STEP=.12;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
@@ -826,16 +826,22 @@ let near=null,last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(S.mode==='play'){
-    if(!P.mv){
-      const k=keyOrder[keyOrder.length-1];
-      if(k){const [d,dx,dy]=KEYDIR[k];P.dir=d;
-        if(cellFree(P.cx+dx,P.cy+dy)){P.cx+=dx;P.cy+=dy;P.alt^=1;P.mv={fx:P.x,fy:P.y,tx:P.cx*GRID+8,ty:GOY+P.cy*GRID+15,u:0}}}
-    }
-    if(P.mv){
-      const m=P.mv;m.u=Math.min(1,m.u+dt/STEP);
+    // 진행 중인 한 칸을 먼저 마치고, 남은 시간으로 바로 다음 칸을 시작 (끊김 없이)
+    let left=dt;
+    for(let guard=0;guard<3;guard++){
+      if(!P.mv){
+        const k=keyOrder[keyOrder.length-1];
+        if(!k)break;
+        const [d,dx,dy]=KEYDIR[k];P.dir=d;
+        if(!cellFree(P.cx+dx,P.cy+dy))break;
+        P.cx+=dx;P.cy+=dy;P.alt^=1;P.mv={fx:P.x,fy:P.y,tx:P.cx*GRID+8,ty:GOY+P.cy*GRID+15,u:0};
+      }
+      const m=P.mv,need=(1-m.u)*STEP,use=Math.min(left,need);
+      m.u+=use/STEP;left-=use;
       P.x=m.fx+(m.tx-m.fx)*m.u;P.y=m.fy+(m.ty-m.fy)*m.u;
       P.step=m.u<.6?(P.alt?1:2):0;
-      if(m.u>=1){P.mv=null;P.step=0}
+      if(m.u>=.999){P.x=m.tx;P.y=m.ty;P.mv=null;P.step=0}
+      if(left<=1e-6)break;
     }
     near=null;let best=24;
     for(const sp of SC.spots){if(sp.when&&!sp.when())continue;const dd=Math.hypot(sp.x-P.x,sp.y-P.y);if(dd<best){best=dd;near=sp}}
