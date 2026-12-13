@@ -453,7 +453,7 @@ function startCut(){
     S.mode='fade';$('fade').style.opacity=1;
     setTimeout(()=>{SC=SCENES.hospital;[P.x,P.y]=[100,96];P.dir='left';camY=0;$('fade').style.opacity=0;setTimeout(startCut,500)},500);return;
   }
-  S.mode='cut';CUT={t:0,parts:[],shake:0,dark:0};P.lying=false;
+  S.mode='cut';CUT={t:0,parts:[],shake:0,dark:0,spawned:0};P.lying=false;
   ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
 }
 function drawKidLying(x,y){
@@ -461,38 +461,74 @@ function drawKidLying(x,y){
   rect(g,ox,oy,6,6,'#3b2a20');rect(g,ox+2,oy+1,4,4,'#f2c9a0');rect(g,ox+3,oy+2,1,1,'#1d1b26');
   rect(g,ox+6,oy,7,6,'#d9534f');rect(g,ox+13,oy,4,6,'#2e3a59');rect(g,ox+17,oy,1,2,'#1d1b26');rect(g,ox+17,oy+4,1,2,'#1d1b26');
 }
+// 원혼 얼굴 모양 (# 자리에 알갱이가 모임)
+const SOUL_FACE=[
+'.......#######.......',
+'.....###########.....',
+'....#############....',
+'...###############...',
+'..#################..',
+'..####...###...####..',
+'.####.....#.....####.',
+'.####.....#.....####.',
+'.#####...###...#####.',
+'.###################.',
+'..########.########..',
+'..#######...#######..',
+'...###############...',
+'...###.#.#.#.#.###...',
+'....##.........##....',
+'.....##.#.#.#.##.....',
+'......#########......',
+'........#####........',
+'.........###.........'];
+const FX=66,FY=34,FS=3;
+const FACE_PTS=[];
+const isF=(i,j)=>(SOUL_FACE[j]||'')[i]==='#';
+SOUL_FACE.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='#'){
+  const edge=!isF(i-1,j)||!isF(i+1,j)||!isF(i,j-1)||!isF(i,j+1);
+  FACE_PTS.push([FX+(i-10)*FS,FY+(j-9)*FS,edge])}}));
+// 시간표: 0~1.2 스며 나옴 · ~2.6 얼굴로 모임 · ~4.0 얼굴 유지 · ~6.0 몸속으로 · 기절 · 다른 방
 function cutUpdate(dt,now){
   const C=CUT;C.t+=dt;const t=C.t;
-  const GX=38,GY=40,CX=58,CY=14;
-  // 1) 스며 나옴 (0~1.4s) 2) 머리 위에 모임 (~3.4s) 3) 주인공에게 날아듦 (~5.2s)
-  if(t<3.4&&Math.random()<(t<1.4?.6:1))for(let k=0;k<2;k++)C.parts.push({x:GX+rnd(-10,10),y:GY+rnd(-4,10),vx:rnd(-6,6),vy:rnd(-20,-8),c:SOUL[Math.floor(Math.random()*SOUL.length)],s:Math.random()<.3?3:2,a:Math.random()*6});
-  C.shake=t<1.4?t*.6:t<3.4?1:t<5.4?2.2:Math.max(0,2.2-(t-5.4)*2);
-  C.dark=Math.min(1,t<5.2?t/9:.58+(t-5.2)*.35);
+  const GX=38,GY=40;
+  if(C.spawned<FACE_PTS.length){
+    const n=Math.min(FACE_PTS.length-C.spawned,Math.ceil(FACE_PTS.length*dt/1.2));
+    for(let k=0;k<n;k++){const [tx,ty,edge]=FACE_PTS[C.spawned++];
+      C.parts.push({x:GX+rnd(-10,10),y:GY+rnd(-4,10),vx:rnd(-6,6),vy:rnd(-22,-8),tx,ty,c:edge?(Math.random()<.5?'#ff3b3b':'#c0182a'):(Math.random()<.7?'#0d0507':'#3a0710'),a:Math.random()*6,go:4+Math.random()*.7})}
+  }
+  C.shake=t<1.2?t*.6:t<2.6?1:t<4?1.7:t<6?2.4:Math.max(0,2.4-(t-6)*2);
+  C.dark=Math.min(1,t<6?t/12:.5+(t-6)*.3);
   C.parts.forEach(p=>{
     p.a+=dt*3;
-    if(t<1.4){p.x+=p.vx*dt+Math.sin(p.a)*.3;p.y+=p.vy*dt}
-    else if(t<3.4){const dx=CX-p.x,dy=CY-p.y;p.vx=p.vx*.94+dx*.06+Math.cos(p.a)*2;p.vy=p.vy*.94+dy*.06+Math.sin(p.a)*2;p.x+=p.vx*dt*6;p.y+=p.vy*dt*6}
-    else{const dx=P.x-p.x,dy=(P.y-8)-p.y,d=Math.hypot(dx,dy)||1;const sp=22+(t-3.4)*38;p.x+=dx/d*sp*dt+Math.sin(p.a*2)*.6;p.y+=dy/d*sp*dt-Math.max(0,4.2-t)*14*dt;if(d<4)p.dead=true}
+    if(t<1.2){p.x+=p.vx*dt+Math.sin(p.a)*.3;p.y+=p.vy*dt}
+    else if(t<p.go){const k=Math.min(1,dt*(t<2.6?3:8));const j=t<2.6?.25:.08;p.x+=(p.tx-p.x)*k+Math.sin(p.a*3)*j;p.y+=(p.ty-p.y)*k+Math.cos(p.a*3)*j}
+    else{const dx=P.x-p.x,dy=(P.y-8)-p.y,d=Math.hypot(dx,dy)||1;const sp=30+(t-p.go)*70;p.x+=dx/d*sp*dt+Math.sin(p.a*2)*.6;p.y+=dy/d*sp*dt;if(d<4)p.dead=true}
   });
   C.parts=C.parts.filter(p=>!p.dead);
-  if(t>5.3&&!P.lying){P.lying=true}
-  if(t>7.6&&!C.moved){C.moved=true;
-    SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[];
-  }
-  if(t>10.4){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
+  if(t>6.1&&!P.lying)P.lying=true;
+  if(t>8.4&&!C.moved){C.moved=true;SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[]}
+  if(t>11.2){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
 }
 function cutDraw(now){
   const C=CUT,t=C.t;
-  if(!C.moved){
-    C.parts.forEach(p=>{rect(g,p.x,p.y,p.s,p.s,p.c);if(p.c[1]==='0'||p.c==='#1e0408')rect(g,p.x,p.y+p.s,p.s,1,'#7a0a1288')});
-    if(t>1.8&&t<3.6&&Math.floor(now/180)%5){rect(g,52,11,2,2,'#ff2a2a');rect(g,62,11,2,2,'#ff2a2a')}
-    if(t>3.4&&t<5.4&&Math.floor(now/90)%2)rect(g,P.x-6,P.y-15,12,15,'#ff000033');
+  if(C.moved)return;
+  // 얼굴이 다 모였을 때 눈과 입 안쪽이 붉게 빛남
+  if(t>2.2&&t<4.6){
+    const f=Math.floor(now/120)%6?1:.4;
+    g.globalAlpha=Math.min(1,(t-2.2)/.5)*f;
+    rect(g,FX-14,FY-11,11,8,'#ff1f1f');rect(g,FX+4,FY-11,11,8,'#ff1f1f');
+    rect(g,FX-10,FY-9,3,3,'#fff0f0');rect(g,FX+8,FY-9,3,3,'#fff0f0');
+    rect(g,FX-11,FY+11,23,6,'#4a0006');
+    g.globalAlpha=1;
   }
+  C.parts.forEach(p=>{rect(g,p.x,p.y,t<p.go?FS:2,t<p.go?FS:2,p.c)});
+  if(t>4&&t<6.2&&Math.floor(now/90)%2)rect(g,P.x-6,P.y-15,12,15,'#ff000040');
 }
 function cutOverlay(){
   const C=CUT,t=C.t;
   let a=C.dark;
-  if(C.moved)a=t<8.2?1:Math.max(0,1-(t-8.2)/1.6);
+  if(C.moved)a=t<9?1:Math.max(0,1-(t-9)/1.6);
   g.fillStyle=`rgba(${C.moved?0:20},0,${C.moved?0:4},${a})`;g.fillRect(0,0,W,H);
   if(!C.moved&&t>1){const v=g.createRadialGradient(W/2,H/2,20,W/2,H/2,190);v.addColorStop(0,'rgba(120,0,10,0)');v.addColorStop(1,`rgba(120,0,10,${Math.min(.6,(t-1)/4)})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
 }
@@ -607,11 +643,12 @@ function openNote(){
   closePanel();noteBack=S.mode;S.mode='note';notePg=0;$('note').classList.remove('hide');$('prompt').classList.add('hide');showNote();
   if(S.quests.some(q=>q.t==='배낭에서 노트를 확인하자'&&!q.done))doneQuest('배낭에서 노트를 확인하자');
 }
-function nextPage(){if(notePg<NOTE.length-1){notePg++;showNote()}}
+function nextPage(){if(notePg<NOTE.length-1){notePg++;showNote()}if(notePg===NOTE.length-1)S.noteRead=true}
 $('note').addEventListener('click',nextPage);
 $('noteX').onclick=e=>{
   e.stopPropagation();$('note').classList.add('hide');S.mode='play';
-  if(!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}],startCut)}
+  // 마지막 장까지 읽은 뒤 닫아야 '미안하다.'와 원혼 장면이 나옴
+  if(S.noteRead&&!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}],startCut)}
 };
 
 function interact(id){
@@ -698,7 +735,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
