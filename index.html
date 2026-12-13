@@ -59,6 +59,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 </div>
 <div id="prompt" class="hide"></div>
 <div id="toast"></div>
+<style>
+#loc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid var(--line);box-shadow:3px 3px 0 #0006;padding:.45em 1.8em;font-size:clamp(15px,2.6vw,30px);opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
+#loc span{background:linear-gradient(transparent 52%,#fff36b 52%,#fff36b 90%,transparent 90%);padding:0 .25em}
+#loc.on{opacity:1}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+</style>
+<div id="loc"><span></span></div>
+<div id="fade"></div>
 <div id="panel" class="hide"><button class="x" id="panelX" aria-label="닫기">×</button><h3 id="panelT"></h3><ul id="panelL"></ul></div>
 
 <style>
@@ -147,6 +155,73 @@ function drawGrandpa(t){
   rect(g,20,50+br,38,3,'#b7d3ea');
 }
 
+/* ---------- 복도 (따뜻한 오두막 느낌, 병실의 2배 길이) ---------- */
+const HALL_H=H*2;
+const hall=document.createElement('canvas');hall.width=W;hall.height=HALL_H;
+const h=hall.getContext('2d');
+const LAMPS=[];
+function painting(c,x,y,k){
+  rect(c,x+28,y-8,2,8,'#2a1a10');rect(c,x+18,y-8,22,1,'#2a1a10');
+  rect(c,x,y,58,44,'#c9993f');rect(c,x+2,y+2,54,40,'#8a6a2a');rect(c,x+4,y+4,50,36,'#e9c46a');
+  const ix=x+6,iy=y+6;
+  if(k==='hill'){rect(c,ix,iy,46,32,'#9cc9e8');rect(c,ix,iy+18,46,14,'#6aa84f');rect(c,ix+6,iy+14,18,6,'#7fbf5f');rect(c,ix+30,iy+5,6,6,'#fff3b0')}
+  if(k==='flower'){rect(c,ix,iy,46,32,'#f3e6c8');rect(c,ix+19,iy+18,8,12,'#5b7fa6');
+    [[16,8,'#e4574b'],[23,5,'#ffd76a'],[29,9,'#f39a9a'],[21,11,'#e4574b'],[26,13,'#ffd76a']].forEach(([a,b,col])=>{rect(c,ix+a,iy+b,4,4,col)});
+    rect(c,ix+22,iy+13,1,6,'#5c8f5a');rect(c,ix+25,iy+15,1,4,'#5c8f5a')}
+  if(k==='sea'){rect(c,ix,iy,46,16,'#f2a65a');rect(c,ix,iy+8,46,4,'#f7c873');rect(c,ix+19,iy+10,8,6,'#fff0a8');rect(c,ix,iy+16,46,16,'#3e6fa3');rect(c,ix+6,iy+20,10,1,'#7fa9d6');rect(c,ix+26,iy+25,12,1,'#7fa9d6')}
+  if(k==='cabin'){rect(c,ix,iy,46,32,'#2b3a63');rect(c,ix,iy+24,46,8,'#eef3fa');rect(c,ix+14,iy+14,18,10,'#8a5a36');
+    rect(c,ix+12,iy+10,22,4,'#5c3a22');rect(c,ix+20,iy+17,5,4,'#ffd76a');[[5,4],[38,7],[28,3],[9,15]].forEach(([a,b])=>rect(c,ix+a,iy+b,1,1,'#fff'))}
+}
+function plant(c,x,y){rect(c,x+2,y+8,10,8,'#a0522d');rect(c,x+2,y+8,10,2,'#c06a3d');rect(c,x+4,y,3,8,'#4f7f4c');rect(c,x+8,y+2,3,6,'#4f7f4c');rect(c,x+6,y-2,2,6,'#6fa86c')}
+function buildHall(){
+  // 와인색 벽지 (양쪽)
+  for(const [x0,x1] of [[0,96],[224,W]]){
+    rect(h,x0,0,x1-x0,HALL_H,'#5e1a28');
+    for(let y=0;y<HALL_H;y+=12)for(let x=x0+((y/12)%2?6:0);x<x1;x+=12){rect(h,x+5,y+4,2,4,'#74263a');rect(h,x+4,y+5,4,2,'#74263a')}
+  }
+  // 나무 몰딩
+  rect(h,88,0,8,HALL_H,'#4a2a18');rect(h,92,0,4,HALL_H,'#7a4c2c');
+  rect(h,224,0,8,HALL_H,'#4a2a18');rect(h,224,0,4,HALL_H,'#7a4c2c');
+  // 나무 마루
+  for(let y=0;y<HALL_H;y+=8){
+    rect(h,96,y,128,8,(y/8)%2?'#a0683a':'#946033');rect(h,96,y+7,128,1,'#7a4c28');
+    const off=((y/8)*37)%128;rect(h,96+off,y,1,7,'#7a4c28');rect(h,96+(off+64)%128,y,1,7,'#7a4c28');
+  }
+  // 긴 카펫
+  rect(h,134,24,52,HALL_H-56,'#7e2d20');rect(h,136,26,48,HALL_H-60,'#b8552e');
+  rect(h,140,30,2,HALL_H-68,'#e2a24a');rect(h,178,30,2,HALL_H-68,'#e2a24a');
+  for(let y=36;y<HALL_H-44;y+=14){rect(h,156,y,8,2,'#e2a24a');rect(h,159,y-3,2,8,'#e2a24a')}
+  // 위쪽 벽과 병실 문
+  rect(h,96,0,128,24,'#3d2416');rect(h,96,20,128,4,'#2b190f');
+  rect(h,144,2,32,22,'#5c3a22');rect(h,146,4,28,20,'#9aa7b0');rect(h,170,13,2,2,'#ffd76a');
+  // 아래쪽 벽과 밖으로 나가는 문
+  rect(h,96,HALL_H-22,128,22,'#3d2416');
+  rect(h,134,HALL_H-28,52,28,'#5c3a22');rect(h,137,HALL_H-26,22,26,'#c08a55');rect(h,161,HALL_H-26,22,26,'#c08a55');
+  rect(h,141,HALL_H-23,14,8,'#d9eef8');rect(h,165,HALL_H-23,14,8,'#d9eef8');
+  rect(h,156,HALL_H-12,2,2,'#ffd76a');rect(h,162,HALL_H-12,2,2,'#ffd76a');
+  rect(h,140,HALL_H-36,40,7,'#5c3a22');rect(h,142,HALL_H-35,36,5,'#7a5233');
+  // 그림 액자
+  [[18,52,'hill'],[18,214,'flower'],[244,96,'sea'],[244,262,'cabin']].forEach(([x,y,k])=>painting(h,x,y,k));
+  // 벽등 (노란 조명)
+  for(let y=40;y<HALL_H-30;y+=80){
+    for(const x of [86,234]){
+      rect(h,x-3,y-2,6,3,'#b08a3e');rect(h,x-2,y+1,4,5,'#ffe08a');rect(h,x-1,y+2,2,3,'#fff6d0');
+      LAMPS.push([x,y+3]);
+    }
+  }
+  plant(h,100,32);plant(h,206,HALL_H-56);
+}
+function drawHallLights(t){
+  g.save();g.globalCompositeOperation='lighter';
+  LAMPS.forEach(([x,y],i)=>{
+    const a=.2+Math.sin(t/400+i*1.7)*.025;
+    const gr=g.createRadialGradient(x,y,1,x,y,44);
+    gr.addColorStop(0,`rgba(255,196,90,${a})`);gr.addColorStop(1,'rgba(255,170,60,0)');
+    g.fillStyle=gr;g.fillRect(x-44,y-44,88,88);
+  });
+  g.restore();
+}
+
 /* ---------- 눈 ---------- */
 const flakes=Array.from({length:40},()=>({x:Math.random()*58,y:Math.random()*20,v:6+Math.random()*8}));
 function drawSnow(dt){
@@ -159,12 +234,29 @@ function drawSnow(dt){
 const P={x:160,y:112,dir:'down',step:0,anim:0};
 const keys={};
 const S={mode:'title',talked:false,quests:[],bag:[]};
-const SPOTS=[
-  {id:'grandpa',x:72,y:76,label:'대화하기'},
-  {id:'door',x:300,y:150,label:'나가기'}
-];
-const SOLID=[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]];
-const blocked=(x,y)=>SOLID.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
+const SCENES={
+  hospital:{name:'병원',bg:room,h:H,spawn:[160,112],
+    spots:[{id:'grandpa',x:72,y:76,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
+    solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
+    draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t)}},
+  hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,42],
+    spots:[{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
+    solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,30],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
+    draw:t=>drawHallLights(t)}
+};
+let SC=SCENES.hospital,camY=0;
+const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
+const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
+let locT;
+function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),3000)}
+function goScene(id){
+  S.mode='fade';$('fade').style.opacity=1;
+  setTimeout(()=>{
+    SC=SCENES[id];[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;$('place').textContent=SC.name;updateCam();
+    $('fade').style.opacity=0;
+    setTimeout(()=>{S.mode='play';banner(SC.name)},450);
+  },500);
+}
 
 /* ---------- 대사 ---------- */
 const FACE={
@@ -227,7 +319,9 @@ function interact(id){
     if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
     else openTalk(TALK2);
   }else if(id==='door'){
-    toast(S.talked?'밖으로 나가는 장면은 다음 단계에서 만들어요':'할아버지께 먼저 인사드리자',2500);
+    if(S.talked)goScene('hall');else toast('할아버지께 먼저 인사드리자',2500);
+  }else if(id==='outside'){
+    toast('바깥 장면은 다음 단계에서 만들어요',2500);
   }
 }
 
@@ -270,18 +364,20 @@ function frame(now){
       P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
       P.anim+=dt*8;P.step=[1,0,2,0][Math.floor(P.anim)%4];
     }else P.step=0;
-    near=SPOTS.find(s=>Math.hypot(s.x-P.x,s.y-P.y)<24)||null;
+    near=SC.spots.find(s=>Math.hypot(s.x-P.x,s.y-P.y)<24)||null;
+    updateCam();
   }else near=null;
   // 그리기
-  g.drawImage(room,0,0);
-  drawSnow(dt);
-  drawGrandpa(now);
+  g.save();g.translate(0,-camY);
+  g.drawImage(SC.bg,0,0);
   drawKid(P.x,P.y,P.dir,P.step);
+  SC.draw(now,dt);
+  g.restore();
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
     pr.innerHTML='<b>J</b>'+near.label;
-    pr.style.left=(P.x/W*100)+'%';pr.style.top=((P.y-18)/H*100)+'%';
+    pr.style.left=(P.x/W*100)+'%';pr.style.top=((P.y-18-camY)/H*100)+'%';
     pr.classList.remove('hide');
   }else pr.classList.add('hide');
   // 타자기 효과
@@ -292,7 +388,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-buildRoom();
+buildRoom();buildHall();
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
