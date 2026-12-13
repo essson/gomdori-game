@@ -232,21 +232,26 @@ function interact(id){
 }
 
 /* ---------- 배낭 / 퀘스트 창 ---------- */
+let openPanel=null;
+function closePanel(){$('panel').classList.add('hide');openPanel=null}
 function panel(title,items){
+  if(openPanel===title){closePanel();return}
   $('panelT').textContent=title;
   $('panelL').innerHTML=items.length?items.map(x=>'<li>'+x+'</li>').join(''):'<li>아직 없어요</li>';
-  $('panel').classList.remove('hide');
+  $('panel').classList.remove('hide');openPanel=title;
 }
-$('bagBtn').onclick=()=>panel('배낭',S.bag);
-$('questBtn').onclick=()=>panel('퀘스트',S.quests);
-$('panelX').onclick=()=>$('panel').classList.add('hide');
+$('bagBtn').onclick=e=>{e.stopPropagation();panel('배낭',S.bag)};
+$('questBtn').onclick=e=>{e.stopPropagation();panel('퀘스트',S.quests)};
+$('panelX').onclick=e=>{e.stopPropagation();closePanel()};
+// 창이 열려 있을 때 화면 아무 곳이나 누르면 닫기
+addEventListener('click',()=>{if(openPanel)closePanel()});
 
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
   if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
-  if(e.code==='Escape')$('panel').classList.add('hide');
+  if(e.code==='Escape'&&openPanel)closePanel();
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
