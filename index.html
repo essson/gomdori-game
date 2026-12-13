@@ -407,7 +407,8 @@ function drawSnow(dt){
 const P={x:168,y:115,cx:10,cy:6,dir:'down',step:0,alt:0,mv:null};
 // 좀비고처럼 한 번에 한 칸(16px)씩 이동
 const GOY=4,STEP=.17;
-const gsz=()=>SC.grid||16; // 장면마다 칸 크기 (복도·병원 앞은 8px로 칸 수를 늘림)
+const gsz=()=>SC.grid||16;
+const stepT=()=>SC.step||STEP; // 장면마다 한 칸 걸리는 시간 // 장면마다 칸 크기 (복도·병원 앞은 8px로 칸 수를 늘림)
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
@@ -417,7 +418,7 @@ const SCENES={
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
     solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
     draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t);drawDrawer();drawVase()}},
-  hall:{grid:8,name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
+  hall:{grid:8,step:.1,name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
     spots:[{id:'ward',x:160,y:34,label:'할아버지의 병실'},{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
     // 복도 끝 → 거리
     solid:[[0,0,100,HALL_H],[220,0,100,HALL_H],[0,0,W,36],[0,HALL_H-36,W,36],[100,30,14,18],[206,HALL_H-58,14,18]],
@@ -597,7 +598,7 @@ function cutOverlay(){
   if(!C.moved&&t>1){const v=g.createRadialGradient(W/2,H/2,20,W/2,H/2,190);v.addColorStop(0,'rgba(120,0,10,0)');v.addColorStop(1,`rgba(120,0,10,${Math.min(.6,(t-1)/4)})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
 }
 
-SCENES.street={grid:8,name:'병원 앞',bg:street,h:H,spawn:[160,72],
+SCENES.street={grid:8,step:.1,name:'병원 앞',bg:street,h:H,spawn:[160,72],
   spots:[{id:'entrance',x:160,y:64,label:'병원으로 들어가기'},{id:'granny',x:30,y:84,label:'말 걸기'}],
   solid:[[0,0,W,62],[0,0,4,H],[W-4,0,4,H],[0,H-4,W,4],[40,44,48,32],[20,68,16,16],[6,150,14,22],[300,150,14,22],[232,74,6,10],[294,72,6,12],[297,168,6,10],[242,164,6,10],
     [0,84,240,64],[288,84,32,64]], // 차도는 횡단보도(240~288)로만 지나갈 수 있음
@@ -837,8 +838,8 @@ function frame(now){
         if(!cellFree(P.cx+dx,P.cy+dy))break;
         P.cx+=dx;P.cy+=dy;P.alt^=1;const G=gsz();P.mv={fx:P.x,fy:P.y,tx:P.cx*G+G/2,ty:GOY+P.cy*G+G-1,u:0};
       }
-      const m=P.mv,need=(1-m.u)*STEP,use=Math.min(left,need);
-      m.u+=use/STEP;left-=use;
+      const m=P.mv,ST=stepT(),need=(1-m.u)*ST,use=Math.min(left,need);
+      m.u+=use/ST;left-=use;
       P.x=m.fx+(m.tx-m.fx)*m.u;P.y=m.fy+(m.ty-m.fy)*m.u;
       P.step=m.u<.6?(P.alt?1:2):0;
       if(m.u>=.999){P.x=m.tx;P.y=m.ty;P.mv=null;P.step=0}
