@@ -72,6 +72,33 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #dead h2{margin:0 0 .4em;font-size:clamp(22px,4vw,44px)}
 #dead p{margin:0 0 1.4em;opacity:.85;font-size:clamp(12px,1.6vw,18px)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
+<style>
+#note{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#5b3a22 0 18px,#53341e 18px 19px);display:grid;place-items:center;cursor:pointer;user-select:none}
+#note .book{position:relative;width:64%;aspect-ratio:1.55;display:grid;grid-template-columns:1fr 1fr;filter:drop-shadow(6px 8px 0 #0006)}
+#note .pg{background:repeating-linear-gradient(#f6ecd2 0 1.6em,#e4d6b4 1.6em calc(1.6em + 1px));padding:9% 9%;font-family:'Nanum Pen Script','Galmuri11',cursive;color:#3a2a1c;font-size:clamp(16px,2.5vw,32px);line-height:1.6em;overflow:hidden}
+#note .pg.l{border-right:2px solid #b49a6e;border-radius:6px 0 0 6px}
+#note .pg.r{border-radius:0 6px 6px 0;transform-origin:left center}
+#note .pg.r.flip{animation:flip .35s ease-out}
+@keyframes flip{from{transform:perspective(900px) rotateY(-70deg);opacity:.3}to{transform:none;opacity:1}}
+#note .pg h4{margin:0 0 .3em;font-size:1.05em;font-weight:400;color:#8a3b2a}
+#note .pg .dim{opacity:.45}
+#note .no{position:absolute;bottom:3%;font-size:.6em;opacity:.6;right:8%}
+#note .candle{position:absolute;left:5%;top:22%;width:7%}
+#note .candle i{display:block;margin:0 auto;width:28%;aspect-ratio:.5;background:#ffd76a;border-radius:50% 50% 40% 40%;box-shadow:0 0 22px 10px #ffb84d88;animation:fl 1.2s ease-in-out infinite alternate}
+#note .candle b{display:block;margin:4% auto 0;width:40%;aspect-ratio:.45;background:#f3ead8;border:2px solid #d8c7a5}
+#note .candle u{display:block;width:100%;aspect-ratio:2.4;border-radius:50%;background:#8f6a3f;border:2px solid #5c3a22;margin-top:-4%}
+@keyframes fl{to{transform:scale(.9,1.08) translateX(4%)}}
+#note .close{position:absolute;right:4%;top:50%;transform:translateY(-50%);font:inherit;font-size:clamp(12px,1.6vw,18px);color:var(--ink);background:var(--paper);border:3px solid var(--line);padding:.5em .9em;cursor:pointer;box-shadow:3px 3px 0 #0007}
+#note .close:hover,#note .close:focus-visible{background:#ffe9a8;outline:none}
+#note .tip{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);color:#f6ecd2;opacity:.7;font-size:clamp(10px,1.2vw,14px)}
+</style>
+<div id="note" class="hide">
+  <div class="candle"><i></i><b></b><u></u></div>
+  <div class="book"><div class="pg l" id="pgL"></div><div class="pg r" id="pgR"></div></div>
+  <button class="close" id="noteX">노트 닫기</button>
+  <div class="tip">화면을 누르거나 J를 누르면 다음 장</div>
+</div>
 <div id="dead" class="hide"><div><h2>차에 치였어요...</h2><p>초록불일 때 횡단보도로 건너야 해요</p><button class="btn" id="retry">처음부터 다시하기</button></div></div>
 <div id="panel" class="hide"><button class="x" id="panelX" aria-label="닫기">×</button><h3 id="panelT"></h3><ul id="panelL"></ul></div>
 
@@ -152,7 +179,7 @@ function buildRoom(){
   rect(r,74,22,2,62,'#9aa3ab');rect(r,70,20,10,2,'#9aa3ab');rect(r,71,22,6,9,'#dff1fb');rect(r,72,26,4,4,'#a6d6ef');
   rect(r,71,84,8,2,'#7c858d');
   // 협탁과 꽃병 (비어 있음)
-  rect(r,84,40,20,16,'#b98a5c');rect(r,84,40,20,3,'#d5a876');rect(r,86,47,16,1,'#8f6640');
+  rect(r,84,40,20,16,'#b98a5c');rect(r,84,40,20,3,'#d5a876');rect(r,86,47,16,1,'#8f6640');rect(r,93,50,2,1,'#e9c46a');
   rect(r,91,33,6,8,'#cfe6f2');rect(r,92,32,4,1,'#9fc6dc');
   // 의자
   rect(r,130,52,18,12,'#c9a27a');rect(r,130,44,18,8,'#a57e57');rect(r,131,64,2,6,'#7a5a3c');rect(r,145,64,2,6,'#7a5a3c');
@@ -357,6 +384,10 @@ function die(){
 }
 const sflakes=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,v:10+Math.random()*14}));
 function drawFlakes(dt){sflakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(f.y/9)*.15;if(f.y>H){f.y=-2;f.x=Math.random()*W}rect(g,f.x,f.y,1,1,'#ffffffcc')})}
+function drawDrawer(){
+  if(!S.gotNote)return;
+  rect(g,85,50,18,8,'#8f6640');rect(g,86,50,16,5,'#4a2f1c');rect(g,85,57,18,2,'#d5a876');rect(g,93,58,2,1,'#ffd76a');
+}
 function drawVase(){
   if(!S.given)return;
   [[90,28],[93,26],[96,28],[91,31],[95,31]].forEach(([x,y])=>{rect(g,x,y,3,3,FLOWER[S.pick]);if(S.pick==='white')rect(g,x,y+2,3,1,'#d8d8d0')});
@@ -377,9 +408,9 @@ const keys={};
 const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
-    spots:[{id:'grandpa',x:74,y:84,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
+    spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
     solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
-    draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t);drawVase()}},
+    draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t);drawDrawer();drawVase()}},
   hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
     spots:[{id:'ward',x:160,y:34,label:'할아버지의 병실'},{id:'outside',x:160,y:326,label:'밖으로 나가기'}],
     // 복도 끝 → 거리
@@ -478,15 +509,45 @@ function addQuest(q){if(!S.quests.some(x=>x.t===q))S.quests.push({t:q,done:false
 function doneQuest(q){const x=S.quests.find(x=>x.t===q);if(x)x.done=true;toast('<em>퀘스트 완료</em>'+q)}
 const won=n=>n.toLocaleString('ko-KR')+'원';
 
+const NOTE=[
+  {t:'미안하다..'},
+  {d:'11/23',t:'얼마 남지 않은 걸 느낀다. 내 안에 기생하고 있는 그것은 어떻게 될까..'},
+  {d:'11/30',t:'내 안에 있는 그 놈은 당뇨이다. 이 놈이 우릴 숙주로 삼고 나서 꾸준한 관리를 하지 않는다면 많은 합병증이 생기고.. 잘못 될수도 있는데..'},
+  {t:'이 놈을 무찌르는 법은 단 한가지. 4가지의 봉인 마법으로 이 놈을 영원히 봉인 시키는것.'},
+  {t:'봉인법은.. 차차 알게 될거다.. 미안하다.'}
+];
+let notePg=0,noteBack='play';
+const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const pageHTML=(p,i)=>p?(p.d?'<h4>'+p.d+'</h4>':'')+esc(p.t)+'<span class="no">'+(i+1)+'</span>':'';
+function showNote(){
+  $('pgL').innerHTML=notePg>0?'<div class="dim">'+pageHTML(NOTE[notePg-1],notePg-1)+'</div>':'';
+  const r=$('pgR');r.innerHTML=pageHTML(NOTE[notePg],notePg);r.classList.remove('flip');void r.offsetWidth;r.classList.add('flip');
+}
+function openNote(){
+  closePanel();noteBack=S.mode;S.mode='note';notePg=0;$('note').classList.remove('hide');$('prompt').classList.add('hide');showNote();
+  if(S.quests.some(q=>q.t==='배낭에서 노트를 확인하자'&&!q.done))doneQuest('배낭에서 노트를 확인하자');
+}
+function nextPage(){if(notePg<NOTE.length-1){notePg++;showNote()}}
+$('note').addEventListener('click',nextPage);
+$('noteX').onclick=e=>{
+  e.stopPropagation();$('note').classList.add('hide');S.mode='play';
+  if(!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}])}
+};
+
 function interact(id){
   if(id==='grandpa'){
     if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
     else if(S.bought&&!S.given)openTalk([
       {who:'player',t:'할아버지, 꽃 사 왔어요.'},
-      {who:'grandpa',t:'(대사 예정)'}
+      {who:'grandpa',t:'고맙다.. 너에게 해주지 못한 말이 있다...'},
+      {who:'grandpa',t:'그리고 서랍을 열어봐라.. 거기에 노트가 있을거다..'}
     ],()=>{S.given=true;S.holding=false;doneQuest('할아버지께 꽃을 드리자')});
+    else if(S.given&&!S.gotNote)openTalk([{who:'grandpa',t:'서랍을 열어봐라..'}]);
     else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
+  }else if(id==='drawer'){
+    S.gotNote=true;toast('노트를 얻었다',1600);
+    setTimeout(()=>addQuest('배낭에서 노트를 확인하자'),1800);
   }else if(id==='door'){
     if(S.talked)goScene('hall');else toast('할아버지께 먼저 인사드리자',2500);
   }else if(id==='ward'){
@@ -529,8 +590,10 @@ function renderBag(){
   let h='<li>돈 '+won(S.money)+'</li>';
   if(S.bought&&!S.given)h+='<li class="it">'+FLOWER_NAME[S.pick]+' 꽃다발 (다섯 송이)'+(S.holding?' · 손에 듦':'')+
     '<span class="ops"><button data-h="1"'+(S.holding?' disabled':'')+'>들기</button><button data-h="0"'+(S.holding?'':' disabled')+'>넣기</button></span></li>';
+  if(S.gotNote)h+='<li class="it">할아버지의 노트<span class="ops"><button id="readNote">노트 읽기</button></span></li>';
   $('panelL').innerHTML=h;
-  $('panelL').querySelectorAll('.ops button').forEach(b=>b.onclick=e=>{e.stopPropagation();S.holding=b.dataset.h==='1';renderBag()});
+  const rn=$('readNote');if(rn)rn.onclick=e=>{e.stopPropagation();openNote()};
+  $('panelL').querySelectorAll('.ops button[data-h]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.holding=b.dataset.h==='1';renderBag()});
   $('panel').classList.remove('hide');openPanel='배낭';
 }
 $('bagBtn').onclick=e=>{e.stopPropagation();if(openPanel==='배낭')closePanel();else renderBag()};
@@ -542,6 +605,8 @@ addEventListener('click',()=>{if(openPanel)closePanel()});
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
   keys[e.code]=true;
+  if(S.mode==='note'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
+  if(S.mode==='note'&&e.code==='Escape'){$('noteX').click();return}
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
   if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
   if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
@@ -551,7 +616,8 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false});
+  $('note').classList.add('hide');
   SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
   lightT=0;seedCars();
   ['dead','hud','place','dlg','prompt'].forEach(i=>$(i).classList.add('hide'));
@@ -573,7 +639,8 @@ function frame(now){
       P.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
       P.anim+=dt*8;P.step=[1,0,2,0][Math.floor(P.anim)%4];
     }else P.step=0;
-    near=SC.spots.find(s=>Math.hypot(s.x-P.x,s.y-P.y)<24)||null;
+    near=null;let best=24;
+    for(const sp of SC.spots){if(sp.when&&!sp.when())continue;const dd=Math.hypot(sp.x-P.x,sp.y-P.y);if(dd<best){best=dd;near=sp}}
     updateCam();
   }else near=null;
   // 그리기
