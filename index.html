@@ -63,6 +63,8 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #loc{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border:2px solid var(--line);box-shadow:3px 3px 0 #0006;padding:.45em 1.8em;font-size:clamp(15px,2.6vw,30px);opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
 #loc span{background:linear-gradient(transparent 52%,#fff36b 52%,#fff36b 90%,transparent 90%);padding:0 .25em}
 #loc.on{opacity:1}
+#loc.dark{background:#1c0d0d;border-color:#5a1a1a;color:#e9d6d0;box-shadow:3px 3px 0 #000a}
+#loc.dark span{background:linear-gradient(transparent 52%,#7a1a1a 52%,#7a1a1a 90%,transparent 90%)}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
 </style>
 <div id="loc"><span></span></div>
@@ -405,10 +407,10 @@ function drawSnow(dt){
 /* ---------- 상태 ---------- */
 const P={x:160,y:112,dir:'down',step:0,anim:0};
 const keys={};
-const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false};
+const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[]};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
-    spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기'},{id:'door',x:300,y:156,label:'나가기'}],
+    spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
     solid:[[0,0,W,44],[0,0,8,H],[W-8,0,8,H],[0,H-4,W,4],[10,22,58,78],[68,20,12,68],[82,38,24,20],[128,42,22,26],[288,30,18,28]],
     draw:(t,dt)=>{drawSnow(dt);drawGrandpa(t);drawDrawer();drawVase()}},
   hall:{name:'복도',bg:hall,h:HALL_H,spawn:[160,62],
@@ -434,7 +436,7 @@ function buildVoid(){
   // 위쪽 가운데 좁은 입구
   rect(c,146,0,28,34,'#050101');rect(c,144,0,2,34,'#4a1014');rect(c,174,0,2,34,'#4a1014');
 }
-SCENES.void={name:'?',bg:voidc,h:H,spawn:[160,112],spots:[{id:'deep',x:160,y:40,label:'깊숙히 들어가기'}],
+SCENES.void={dark:true,name:'?',bg:voidc,h:H,spawn:[160,112],spots:[{id:'deep',x:160,y:40,label:'깊숙히 들어가기'}],
   solid:[[0,0,W,36],[0,0,16,H],[W-16,0,16,H],[0,H-4,W,4]],
   draw:(t,dt)=>drawEmbers(t,dt)};
 const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*12}));
@@ -444,9 +446,9 @@ const LAVA=[[160,104,30,16],[86,150,16,8],[236,58,18,9]]; // 가운데 x, y, 가
 const MEM_DOORS=[{id:'mem1',x:22,y:52},{id:'mem2',x:22,y:122},{id:'mem3',x:288,y:52},{id:'mem4',x:288,y:122}];
 function buildInner(){
   const c=inner.getContext('2d');
-  rect(c,0,0,W,H,'#2a2626');
-  // 잿빛 돌바닥
-  for(let y=36;y<H;y+=12)for(let x=((y/12)%2?-8:0);x<W;x+=16){rect(c,x+1,y+1,14,10,((x*5+y*7)%4)?'#4a4545':'#433e3e');rect(c,x+2,y+2,5,1,'#575151')}
+  rect(c,0,0,W,H,'#2a1210');
+  // 붉은 돌바닥
+  for(let y=36;y<H;y+=12)for(let x=((y/12)%2?-8:0);x<W;x+=16){rect(c,x+1,y+1,14,10,((x*5+y*7)%4)?'#5a1d1a':'#4e1815');rect(c,x+2,y+2,5,1,'#6e2622')}
   // 주황빛 금
   [[50,80,26],[120,160,34],[210,140,30],[260,100,20],[100,60,18]].forEach(([x,y,l])=>{for(let i=0;i<l;i++)rect(c,x+i,y+Math.round(Math.sin(i*.6)*2),1,1,i%5?'#c4541a':'#ff8a2a')});
   // 벽
@@ -480,18 +482,18 @@ function drawInner(t,dt){
   MEM_DOORS.forEach(({x,y})=>{
     const left=x<W/2,dx=left?27:W-37,cx=dx+5,cy=y+14;
     g.save();g.globalCompositeOperation='lighter';
-    const gr=g.createRadialGradient(cx,cy,4,cx,cy,52);gr.addColorStop(0,`rgba(255,236,170,${.9*pulse})`);gr.addColorStop(.35,`rgba(255,210,120,${.35*pulse})`);gr.addColorStop(1,'rgba(255,190,90,0)');
+    const gr=g.createRadialGradient(cx,cy,4,cx,cy,52);gr.addColorStop(0,`rgba(255,220,150,${.38*pulse})`);gr.addColorStop(.35,`rgba(255,190,110,${.14*pulse})`);gr.addColorStop(1,'rgba(255,190,90,0)');
     g.fillStyle=gr;g.fillRect(cx-52,cy-52,104,104);
     g.restore();
-    g.globalAlpha=.35*pulse;rect(g,dx-4,y-4,18,36,'#ffe27a');g.globalAlpha=.6*pulse;rect(g,dx-2,y-2,14,32,'#fff0a8');g.globalAlpha=1;
-    rect(g,dx,y,10,28,'#fffbe8');rect(g,dx+2,y+2,6,24,'#ffffff');
-    for(let k=0;k<4;k++){const a=t/500+k*1.6;rect(g,cx+Math.cos(a)*(10+k*2),cy+Math.sin(a*1.3)*16,1,1,'#fff6c8')}
+    g.globalAlpha=.25*pulse;rect(g,dx-3,y-3,16,34,'#e8b85a');g.globalAlpha=1;
+    rect(g,dx-1,y-1,12,30,'#6a5040');rect(g,dx,y,10,28,'#e9cf8f');rect(g,dx+2,y+2,6,24,'#f6e4b0');
+    for(let k=0;k<4;k++){const a=t/500+k*1.6;rect(g,cx+Math.cos(a)*(10+k*2),cy+Math.sin(a*1.3)*16,1,1,'#f2d79a')}
   });
   drawFlakesEmber(t,dt);
 }
 const iembers=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,v:8+Math.random()*14}));
 function drawFlakesEmber(t,dt){iembers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/6)*.25;if(e.y<36){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,'#ff9a3a')})}
-SCENES.inner={name:'깊숙한 내면',bg:inner,h:H,spawn:[160,166],
+SCENES.inner={dark:true,name:'깊숙한 내면',bg:inner,h:H,spawn:[160,166],
   spots:[{id:'leave',x:160,y:42,label:'이곳에서 나가기'}].concat(MEM_DOORS.map(d=>({id:d.id,x:d.x<W/2?40:280,y:d.y+22,label:'회상하기'}))),
   solid:[[0,0,W,38],[0,0,30,H],[W-30,0,30,H],[0,H-4,W,4]].concat(LAVA.map(([x,y,rx,ry])=>[x-rx-2,y-ry-2,rx*2+4,ry*2+4])),
   draw:(t,dt)=>drawInner(t,dt)};
@@ -553,40 +555,40 @@ function cutUpdate(dt,now){
   if(C.spawned<FACE_PTS.length){
     const n=Math.min(FACE_PTS.length-C.spawned,Math.ceil(FACE_PTS.length*dt/1.2));
     for(let k=0;k<n;k++){const [tx,ty,edge]=FACE_PTS[C.spawned++];
-      C.parts.push({x:GX+rnd(-10,10),y:GY+rnd(-4,10),vx:rnd(-6,6),vy:rnd(-22,-8),tx,ty,c:edge?(Math.random()<.5?'#ff3b3b':'#c0182a'):(Math.random()<.7?'#0d0507':'#3a0710'),a:Math.random()*6,go:4+Math.random()*.7})}
+      C.parts.push({x:GX+rnd(-10,10),y:GY+rnd(-4,10),vx:rnd(-6,6),vy:rnd(-22,-8),tx,ty,c:edge?(Math.random()<.5?'#ff3b3b':'#c0182a'):(Math.random()<.7?'#0d0507':'#3a0710'),a:Math.random()*6,go:2.7+Math.random()*.4})}
   }
-  C.shake=t<1.2?t*.6:t<2.6?1:t<4?1.7:t<6?2.4:Math.max(0,2.4-(t-6)*2);
-  C.dark=Math.min(1,t<6?t/12:.5+(t-6)*.3);
+  C.shake=t<1.2?t*.6:t<2.2?1:t<2.7?1.7:t<4.7?2.4:Math.max(0,2.4-(t-4.7)*2);
+  C.dark=Math.min(1,t<4.7?t/12:.4+(t-4.7)*.3);
   C.parts.forEach(p=>{
     p.a+=dt*3;
     if(t<1.2){p.x+=p.vx*dt+Math.sin(p.a)*.3;p.y+=p.vy*dt}
-    else if(t<p.go){const k=Math.min(1,dt*(t<2.6?3:8));const j=t<2.6?.25:.08;p.x+=(p.tx-p.x)*k+Math.sin(p.a*3)*j;p.y+=(p.ty-p.y)*k+Math.cos(p.a*3)*j}
+    else if(t<p.go){const k=Math.min(1,dt*(t<2.2?5:9));const j=t<2.2?.25:.08;p.x+=(p.tx-p.x)*k+Math.sin(p.a*3)*j;p.y+=(p.ty-p.y)*k+Math.cos(p.a*3)*j}
     else{const dx=P.x-p.x,dy=(P.y-8)-p.y,d=Math.hypot(dx,dy)||1;const sp=30+(t-p.go)*70;p.x+=dx/d*sp*dt+Math.sin(p.a*2)*.6;p.y+=dy/d*sp*dt;if(d<4)p.dead=true}
   });
   C.parts=C.parts.filter(p=>!p.dead);
-  if(t>6.1&&!P.lying)P.lying=true;
-  if(t>8.4&&!C.moved){C.moved=true;SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[]}
-  if(t>11.2){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
+  if(t>4.8&&!P.lying)P.lying=true;
+  if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;[P.x,P.y]=SC.spawn;camY=0;$('place').textContent='?';C.parts=[]}
+  if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
 }
 function cutDraw(now){
   const C=CUT,t=C.t;
   if(C.moved)return;
   // 얼굴이 다 모였을 때 눈과 입 안쪽이 붉게 빛남
-  if(t>2.2&&t<4.6){
+  if(t>2&&t<3){
     const f=Math.floor(now/120)%6?1:.4;
-    g.globalAlpha=Math.min(1,(t-2.2)/.5)*f;
+    g.globalAlpha=Math.min(1,(t-2)/.3)*f;
     rect(g,FX-14,FY-11,11,8,'#ff1f1f');rect(g,FX+4,FY-11,11,8,'#ff1f1f');
     rect(g,FX-10,FY-9,3,3,'#fff0f0');rect(g,FX+8,FY-9,3,3,'#fff0f0');
     rect(g,FX-11,FY+11,23,6,'#4a0006');
     g.globalAlpha=1;
   }
   C.parts.forEach(p=>{rect(g,p.x,p.y,t<p.go?FS:2,t<p.go?FS:2,p.c)});
-  if(t>4&&t<6.2&&Math.floor(now/90)%2)rect(g,P.x-6,P.y-15,12,15,'#ff000040');
+  if(t>2.7&&t<4.9&&Math.floor(now/90)%2)rect(g,P.x-6,P.y-15,12,15,'#ff000040');
 }
 function cutOverlay(){
   const C=CUT,t=C.t;
   let a=C.dark;
-  if(C.moved)a=t<9?1:Math.max(0,1-(t-9)/1.6);
+  if(C.moved)a=t<7.7?1:Math.max(0,1-(t-7.7)/1.6);
   g.fillStyle=`rgba(${C.moved?0:20},0,${C.moved?0:4},${a})`;g.fillRect(0,0,W,H);
   if(!C.moved&&t>1){const v=g.createRadialGradient(W/2,H/2,20,W/2,H/2,190);v.addColorStop(0,'rgba(120,0,10,0)');v.addColorStop(1,`rgba(120,0,10,${Math.min(.6,(t-1)/4)})`);g.fillStyle=v;g.fillRect(0,0,W,H)}
 }
@@ -600,7 +602,7 @@ let SC=SCENES.hospital,camY=0;
 const blocked=(x,y)=>SC.solid.some(([a,b,w,h])=>x+4>a&&x-4<a+w&&y>b&&y-3<b+h);
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
 let locT;
-function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),1800)}
+function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.toggle('dark',!!SC.dark);el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),1350)}
 function goScene(id,at,dir){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
@@ -718,12 +720,12 @@ function interact(id){
       {who:'grandpa',t:'그리고 서랍을 열어봐라.. 거기에 노트가 있을거다..'}
     ],()=>{S.given=true;S.holding=false;doneQuest('할아버지께 꽃을 드리자')});
     else if(S.given&&!S.gotNote)openTalk([{who:'grandpa',t:'서랍을 열어봐라..'}]);
-    else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
   }else if(id==='deep'){
     goScene('inner',null,'up');
   }else if(id==='leave'){
-    goScene('void',[160,48],'down');
+    if((S.memDone||[]).length<4)toast('회상 4개를 모두 마쳐야 나갈 수 있다',2200);
+    else toast('(보스전 준비 중)',2000);
   }else if(/^mem[1-4]$/.test(id)){
     toast('(회상 장면 준비 중)',2000);
   }else if(id==='drawer'){
@@ -797,7 +799,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[]});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;[P.x,P.y]=SC.spawn;P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
