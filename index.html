@@ -434,7 +434,7 @@ function buildVoid(){
   // 위쪽 가운데 좁은 입구
   rect(c,146,0,28,34,'#050101');rect(c,144,0,2,34,'#4a1014');rect(c,174,0,2,34,'#4a1014');
 }
-SCENES.void={name:'?',bg:voidc,h:H,spawn:[160,112],spots:[],
+SCENES.void={name:'?',bg:voidc,h:H,spawn:[160,112],spots:[{id:'deep',x:160,y:40,label:'깊숙히 들어가기'}],
   solid:[[0,0,W,36],[0,0,16,H],[W-16,0,16,H],[0,H-4,W,4]],
   draw:(t,dt)=>drawEmbers(t,dt)};
 const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*12}));
@@ -625,6 +625,8 @@ function interact(id){
     else if(S.given&&!S.gotNote)openTalk([{who:'grandpa',t:'서랍을 열어봐라..'}]);
     else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
+  }else if(id==='deep'){
+    toast('(다음 장면 준비 중)',2000);
   }else if(id==='drawer'){
     S.gotNote=true;toast('노트를 얻었다',1600);
     setTimeout(()=>addQuest('배낭에서 노트를 확인하자'),1800);
