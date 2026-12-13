@@ -438,6 +438,64 @@ SCENES.void={name:'?',bg:voidc,h:H,spawn:[160,112],spots:[{id:'deep',x:160,y:40,
   solid:[[0,0,W,36],[0,0,16,H],[W-16,0,16,H],[0,H-4,W,4]],
   draw:(t,dt)=>drawEmbers(t,dt)};
 const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*12}));
+/* ---------- 깊숙한 내면 (주황·회색 지옥, 용암 웅덩이와 연기, 빛나는 회상의 문 4개) ---------- */
+const inner=document.createElement('canvas');inner.width=W;inner.height=H;
+const LAVA=[[160,104,30,16],[86,150,16,8],[236,58,18,9]]; // 가운데 x, y, 가로 반지름, 세로 반지름
+const MEM_DOORS=[{id:'mem1',x:22,y:52},{id:'mem2',x:22,y:122},{id:'mem3',x:288,y:52},{id:'mem4',x:288,y:122}];
+function buildInner(){
+  const c=inner.getContext('2d');
+  rect(c,0,0,W,H,'#2a2626');
+  // 잿빛 돌바닥
+  for(let y=36;y<H;y+=12)for(let x=((y/12)%2?-8:0);x<W;x+=16){rect(c,x+1,y+1,14,10,((x*5+y*7)%4)?'#4a4545':'#433e3e');rect(c,x+2,y+2,5,1,'#575151')}
+  // 주황빛 금
+  [[50,80,26],[120,160,34],[210,140,30],[260,100,20],[100,60,18]].forEach(([x,y,l])=>{for(let i=0;i<l;i++)rect(c,x+i,y+Math.round(Math.sin(i*.6)*2),1,1,i%5?'#c4541a':'#ff8a2a')});
+  // 벽
+  for(let y=0;y<36;y+=8)for(let x=((y/8)%2?-6:0);x<W;x+=12)rect(c,x+1,y+1,11,7,'#353030');
+  rect(c,0,32,W,4,'#1c1818');
+  for(const x0 of [0,W-28])for(let y=0;y<H;y+=8)for(let x=x0+((y/8)%2?-4:0);x<x0+28;x+=8)rect(c,Math.max(x0,x+1),y+1,7,7,'#353030');
+  rect(c,27,36,1,H,'#1c1818');rect(c,W-28,36,1,H,'#1c1818');
+  // 이곳에서 나가기 (위쪽 문)
+  rect(c,142,4,36,32,'#1c1818');rect(c,145,8,30,28,'#120e0e');rect(c,145,8,30,3,'#2a2222');
+  rect(c,142,4,36,3,'#5a4f4f');rect(c,142,4,3,32,'#5a4f4f');rect(c,175,4,3,32,'#5a4f4f');
+  // 용암 웅덩이 테두리
+  LAVA.forEach(([x,y,rx,ry])=>{c.fillStyle='#1a1210';c.beginPath();c.ellipse(x,y,rx+3,ry+3,0,0,7);c.fill()});
+}
+const smoke=[];
+function drawInner(t,dt){
+  // 용암
+  LAVA.forEach(([x,y,rx,ry],i)=>{
+    g.fillStyle='#d9481a';g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill();
+    g.fillStyle='#ff8a2a';g.beginPath();g.ellipse(x+Math.sin(t/700+i)*rx*.2,y,rx*.7,ry*.6,0,0,7);g.fill();
+    for(let k=0;k<4;k++){const a=t/900+k*1.7+i;rect(g,x+Math.cos(a)*rx*.5,y+Math.sin(a*1.3)*ry*.4,2,2,'#ffd36a')}
+    if(Math.random()<dt*(rx/6))smoke.push({x:x+rnd(-rx*.6,rx*.6),y:y-2,r:1,a:.55,v:rnd(8,16)});
+  });
+  // 연기
+  for(let i=smoke.length-1;i>=0;i--){const m=smoke[i];m.y-=m.v*dt;m.x+=Math.sin(m.y/9)*.2;m.r+=dt*3.2;m.a-=dt*.16;
+    if(m.a<=0){smoke.splice(i,1);continue}
+    g.fillStyle=`rgba(150,140,140,${m.a})`;g.beginPath();g.arc(m.x,m.y,m.r,0,7);g.fill()}
+  // 주황빛 어두운 가장자리
+  const v=g.createRadialGradient(W/2,H/2,40,W/2,H/2,200);v.addColorStop(0,'rgba(40,10,0,0)');v.addColorStop(1,'rgba(40,10,0,.55)');g.fillStyle=v;g.fillRect(0,0,W,H);
+  // 빛나는 회상의 문
+  const pulse=.8+Math.sin(t/350)*.2;
+  MEM_DOORS.forEach(({x,y})=>{
+    const left=x<W/2,dx=left?27:W-37,cx=dx+5,cy=y+14;
+    g.save();g.globalCompositeOperation='lighter';
+    const gr=g.createRadialGradient(cx,cy,4,cx,cy,52);gr.addColorStop(0,`rgba(255,236,170,${.9*pulse})`);gr.addColorStop(.35,`rgba(255,210,120,${.35*pulse})`);gr.addColorStop(1,'rgba(255,190,90,0)');
+    g.fillStyle=gr;g.fillRect(cx-52,cy-52,104,104);
+    g.restore();
+    g.globalAlpha=.35*pulse;rect(g,dx-4,y-4,18,36,'#ffe27a');g.globalAlpha=.6*pulse;rect(g,dx-2,y-2,14,32,'#fff0a8');g.globalAlpha=1;
+    rect(g,dx,y,10,28,'#fffbe8');rect(g,dx+2,y+2,6,24,'#ffffff');
+    for(let k=0;k<4;k++){const a=t/500+k*1.6;rect(g,cx+Math.cos(a)*(10+k*2),cy+Math.sin(a*1.3)*16,1,1,'#fff6c8')}
+  });
+  drawFlakesEmber(t,dt);
+}
+const iembers=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,v:8+Math.random()*14}));
+function drawFlakesEmber(t,dt){iembers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/6)*.25;if(e.y<36){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,'#ff9a3a')})}
+SCENES.inner={name:'깊숙한 내면',bg:inner,h:H,spawn:[160,166],
+  spots:[{id:'leave',x:160,y:42,label:'이곳에서 나가기'}].concat(MEM_DOORS.map(d=>({id:d.id,x:d.x<W/2?40:280,y:d.y+22,label:'회상하기'}))),
+  solid:[[0,0,W,38],[0,0,30,H],[W-30,0,30,H],[0,H-4,W,4]].concat(LAVA.map(([x,y,rx,ry])=>[x-rx-2,y-ry-2,rx*2+4,ry*2+4])),
+  draw:(t,dt)=>drawInner(t,dt)};
+
 function drawEmbers(t,dt){
   embers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/7)*.2;if(e.y<34){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,Math.random()<.5?'#ff5a3a':'#c0182a')});
   const a=.18+Math.sin(t/300)*.05;
@@ -663,7 +721,11 @@ function interact(id){
     else if(S.given)openTalk([{who:'grandpa',t:'(대사 예정)'}]);
     else openTalk(TALK2);
   }else if(id==='deep'){
-    toast('(다음 장면 준비 중)',2000);
+    goScene('inner',null,'up');
+  }else if(id==='leave'){
+    goScene('void',[160,48],'down');
+  }else if(/^mem[1-4]$/.test(id)){
+    toast('(회상 장면 준비 중)',2000);
   }else if(id==='drawer'){
     S.gotNote=true;toast('노트를 얻었다',1600);
     setTimeout(()=>addQuest('배낭에서 노트를 확인하자'),1800);
@@ -793,7 +855,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-buildRoom();buildHall();buildStreet();buildVoid();
+buildRoom();buildHall();buildStreet();buildVoid();buildInner();
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
