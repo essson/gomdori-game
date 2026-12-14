@@ -41,7 +41,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <style>
 #hud{position:absolute;top:3%;left:50%;transform:translateX(-50%);display:flex;gap:1.2vw}
 #hud .btn{font-size:clamp(11px,1.4vw,16px);padding:.35em .9em;background:#fff;border-color:var(--accent);color:var(--accent)}
-#place{position:absolute;top:3.5%;left:2.5%;color:#fff;background:#0009;padding:.25em .7em;font-size:clamp(10px,1.3vw,15px)}
+#place{position:absolute;top:3.5%;right:2.5%;color:#fff;background:#0009;padding:.25em .7em;font-size:clamp(10px,1.3vw,15px)}
 #prompt{position:absolute;transform:translate(-50%,-100%);background:#fffd;border:2px solid var(--line);padding:.15em .5em;font-size:clamp(9px,1.1vw,13px);white-space:nowrap;pointer-events:none}
 #prompt b{display:inline-block;background:var(--line);color:#fff;padding:0 .35em;margin-right:.3em}
 #toast{position:absolute;top:25%;left:50%;transform:translate(-50%,-50%);background:#1d1b26e6;color:#fff;border:2px solid #ffd76a;padding:.6em 1.4em;font-size:clamp(12px,1.8vw,20px);opacity:0;transition:opacity .8s;pointer-events:none;white-space:nowrap}
@@ -53,6 +53,15 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #panel .x{color:var(--ink);position:absolute;top:.4em;right:.6em;background:none;border:0;font:inherit;cursor:pointer;font-size:1.2em}
 </style>
 <div id="place" class="hide">병원</div>
+<style>
+#hearts{position:absolute;top:3%;left:2.5%;display:flex;gap:.35vw}
+#hearts canvas{width:clamp(16px,2.4vw,30px);image-rendering:pixelated}
+#hearts.shake{animation:hshake .3s}
+@keyframes hshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#hurt{position:absolute;inset:0;background:#c00;opacity:0;pointer-events:none;transition:opacity .25s}
+</style>
+<div id="hearts" class="hide"></div>
+<div id="hurt"></div>
 <style>
 #weap{position:absolute;right:2.5%;bottom:3.5%;display:flex;gap:.8vw}
 #weap .slot{width:clamp(34px,5.2vw,64px)}
@@ -429,7 +438,7 @@ const GRID=16,GOY=4,STEP=.17;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
-const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
+const S={hp:5,mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
@@ -657,7 +666,7 @@ function cutUpdate(dt,now){
   if(t>4.8&&!P.lying)P.lying=true;
   if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;place(...SC.spawn);camY=0;$('place').textContent='?';C.parts=[]}
   if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?');
-    setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),900)}
+    setTimeout(wakeHurt,900)}
 }
 function cutDraw(now){
   const C=CUT,t=C.t;
@@ -872,7 +881,7 @@ function warpInner(){
   ['title','dlg','note','dead','prompt'].forEach(i=>$(i).classList.add('hide'));
   ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
   $('fade').style.background='#000';
-  goScene('void',null,'down',()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),500));
+  goScene('void',null,'down',()=>setTimeout(wakeHurt,500));
 }
 /* ---------- 검 공격: J, 앞쪽 1칸 × 가로 3칸 ---------- */
 let ATK=null,atkCD=0;
@@ -908,6 +917,25 @@ function drawAttack(dt){
   const bx=cx0+Math.cos(a1)*20,by=cy0+Math.sin(a1)*20;
   g.strokeStyle=`rgba(232,238,246,${fade})`;g.lineWidth=2;g.beginPath();g.moveTo(cx0+Math.cos(a1)*6,cy0+Math.sin(a1)*6);g.lineTo(bx,by);g.stroke();
   g.restore();
+}
+const HEART=['.RR.RR.','RWRRRRR','RRRRRRR','RRRRRRR','.RRRRR.','..RRR..','...R...'];
+function renderHearts(){
+  const el=$('hearts');el.innerHTML='';
+  for(let i=0;i<5;i++){
+    const c=document.createElement('canvas');c.width=9;c.height=9;const x=c.getContext('2d');
+    const full=i<S.hp;
+    sprite(x,HEART,full?{R:'#e4374b',W:'#ffb3bd'}:{R:'#3a2a30',W:'#3a2a30'},1,1);
+    if(!full){HEART.forEach((r,j)=>[...r].forEach((ch,k)=>{if(ch!=='.'&&(j===0||k===0||k===6||!HEART[j+1]||HEART[j+1][k]==='.'||r[k-1]==='.'||r[k+1]==='.'))rect(x,1+k,1+j,1,1,'#7a5a62')}))}
+    el.append(c);
+  }
+}
+function hurt(){S.hp=Math.max(0,S.hp-1);renderHearts();const h=$('hearts');h.classList.remove('shake');void h.offsetWidth;h.classList.add('shake');
+  $('hurt').style.opacity=.35;setTimeout(()=>$('hurt').style.opacity=0,180)}
+// 처음 '?'에서 깨어날 때: "으윽.." 하며 하트 5 → 2
+function wakeHurt(){
+  S.hp=5;renderHearts();
+  openTalk([{who:'player',t:'으윽..'}],()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),300));
+  [500,1000,1500].forEach(ms=>setTimeout(hurt,ms));
 }
 function renderWeap(){
   const el=$('weap');el.innerHTML='';
@@ -1022,7 +1050,8 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,gauge:0});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,gauge:0,hp:5});
+  renderHearts();
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;place(...SC.spawn);P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
@@ -1060,6 +1089,7 @@ function frame(now){
   }else near=null;
   // 그리기
   $('weap').classList.toggle('hide',!(S.weapons.length&&!$('hud').classList.contains('hide')));
+  $('hearts').classList.toggle('hide',$('hud').classList.contains('hide')||!SC.dark); // 하트는 '?' 방부터
   if(CUT)cutUpdate(dt,now);
   g.clearRect(0,0,W,H);g.save();
   if(CUT&&CUT.shake)g.translate(Math.round(rnd(-1,1)*CUT.shake),Math.round(rnd(-1,1)*CUT.shake));
@@ -1091,7 +1121,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 buildRoom();buildHall();buildStreet();buildVoid();buildInner();buildSword();
-place(...SC.spawn);
+place(...SC.spawn);renderHearts();
 requestAnimationFrame(frame);
 
 /* 타이틀 화면 눈 */
