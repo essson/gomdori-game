@@ -714,7 +714,7 @@ function cutUpdate(dt,now){
   C.parts=C.parts.filter(p=>!p.dead);
   if(t>4.8&&!P.lying)P.lying=true;
   if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;place(...SC.spawn);camY=0;$('place').textContent='?';C.parts=[]}
-  if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?');
+  if(t>9.9){P.lying=false;CUT=null;S.mode='play';S.lock=true;['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?');
     setTimeout(wakeHurt,900)}
 }
 function cutDraw(now){
@@ -873,7 +873,7 @@ $('noteX').onclick=e=>{
 };
 
 /* ---------- 회상 영상 (왼쪽 아래 문 = mem2) ---------- */
-const MEM_VIDEO={mem2:'memory1.mp4',mem1:'memory2.mp4'};
+const MEM_VIDEO={mem2:'memory1.mp4',mem1:'memory2.mp4',mem4:'memory3.mp4'};
 let memId=null;
 function playMemory(id){
   memId=id;S.mode='memory';if(!S.memSeen.includes(id))S.memSeen.push(id);
@@ -904,9 +904,10 @@ function quizWrong(msg){
   S.shadowOn=true;
   openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;
     if(S.hp<=1){startEngulf();return} // 마지막 하트 → 검은 방에서 잠식
+    S.lock=true;
     goScene('void',null,'down',()=>{
       setTimeout(hurt,300);
-      setTimeout(()=>openTalk([{who:'player',t:'저 괴물에게 좋은 선택을 해선 안돼..'}]),800)})});
+      setTimeout(()=>openTalk([{who:'player',t:'저 괴물에게 좋은 선택을 해선 안돼..'}],()=>{S.lock=false}),800)})});
 }
 const QUIZ={
   mem2:{q1:['앞으로는 음료수론....',[['물을 자주 마셔야겠다!',true],['달달한 탄산음료 마셔야지!','으하하하 역시 바뀌지 않는군']]],
@@ -989,8 +990,8 @@ function hurt(){S.hp=Math.max(0,S.hp-1);renderHearts();const h=$('hearts');h.cla
   $('hurt').style.opacity=.35;setTimeout(()=>$('hurt').style.opacity=0,180)}
 // 처음 '?'에서 깨어날 때: "으윽.." 하며 하트 5 → 2
 function wakeHurt(){
-  S.hp=5;renderHearts();
-  openTalk([{who:'player',t:'으윽..'}],()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),300));
+  S.hp=5;renderHearts();S.lock=true; // 대사가 다 끝날 때까지 못 움직임
+  openTalk([{who:'player',t:'으윽..'}],()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}],()=>{S.lock=false}),300));
   [800,1600,2400].forEach(ms=>setTimeout(hurt,ms)); // 0.8초 간격
 }
 function renderWeap(){
@@ -1104,8 +1105,8 @@ addEventListener('keydown',e=>{
   if(S.mode==='memory'&&e.code==='Escape'){endMemory();return}
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
   if(S.mode==='talk'&&(e.code==='KeyH'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
-  if(S.mode==='play'&&e.code==='KeyH'&&near)interact(near.id);
-  if(S.mode==='play'&&e.code==='KeyJ'&&!e.repeat)attack();
+  if(S.mode==='play'&&!S.lock&&e.code==='KeyH'&&near)interact(near.id);
+  if(S.mode==='play'&&!S.lock&&e.code==='KeyJ'&&!e.repeat)attack();
   if(e.code==='Escape'&&openPanel)closePanel();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;const i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});
@@ -1113,7 +1114,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false,gauge:0,hp:5,maxHp:5});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false,gauge:0,hp:5,maxHp:5,lock:false});
   renderHearts();
   CUT=null;ENG=null;P.lying=false;
   $('note').classList.add('hide');
@@ -1128,7 +1129,7 @@ $('retry').onclick=e=>{
 let near=null,last=performance.now();
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(S.mode==='play'){
+  if(S.mode==='play'&&!S.lock){
     // 진행 중인 한 칸을 먼저 마치고, 남은 시간으로 바로 다음 칸을 시작 (끊김 없이)
     let left=dt;
     for(let guard=0;guard<3;guard++){
@@ -1167,7 +1168,7 @@ function frame(now){
   if(CUT)cutOverlay();
   // 상호작용 안내
   const pr=$('prompt');
-  if(near&&S.mode==='play'){
+  if(near&&S.mode==='play'&&!S.lock){
     pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':MEM_NAME[near.id]&&S.memSeen.includes(near.id)?MEM_NAME[near.id]+' 다시하기':near.label);
     const below=P.y-camY<48;
     pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
