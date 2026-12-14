@@ -70,6 +70,14 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 <div id="loc"><span></span></div>
 <div id="fade"></div>
 <style>
+#memv{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
+#memv.on{opacity:1}
+#memv video{display:block;width:100%;height:100%;object-fit:contain}
+#memv .tag{position:absolute;left:2.5%;top:3.5%;color:#f3e3c3;background:#0008;padding:.2em .7em;font-size:clamp(10px,1.3vw,15px)}
+#memv .skip{position:absolute;right:2.5%;bottom:4%;font-size:clamp(11px,1.3vw,15px);padding:.35em .9em}
+</style>
+<div id="memv" class="hide"><video id="memvid" playsinline muted preload="auto"></video><div class="tag">회상</div><button class="btn skip" id="memSkip">건너뛰기</button></div>
+<style>
 #dead{position:absolute;inset:0;display:grid;place-items:center;background:#3a0d12d9;color:#fff;text-align:center}
 #dead h2{margin:0 0 .4em;font-size:clamp(22px,4vw,44px)}
 #dead p{margin:0 0 1.4em;opacity:.85;font-size:clamp(12px,1.6vw,18px)}
@@ -721,6 +729,33 @@ $('noteX').onclick=e=>{
   if(S.noteRead&&!S.noteClosed){S.noteClosed=true;openTalk([{who:'grandpa',t:'미안하다.'}],startCut)}
 };
 
+/* ---------- 회상 영상 (왼쪽 아래 문 = mem2) ---------- */
+const MEM_VIDEO={mem2:'memory1.mp4'};
+let memId=null;
+function playMemory(id){
+  memId=id;S.mode='memory';
+  ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
+  const f=$('fade');f.style.background='#fff3d6';f.style.opacity=1;
+  const v=$('memvid');v.src=MEM_VIDEO[id];v.load();
+  setTimeout(()=>{
+    $('memv').classList.remove('hide');void $('memv').offsetWidth;$('memv').classList.add('on');
+    v.currentTime=0;const p=v.play();if(p)p.catch(()=>{});
+    f.style.opacity=0;setTimeout(()=>{f.style.background='#000'},500);
+  },600);
+}
+function endMemory(){
+  if(S.mode!=='memory')return;
+  S.mode='fade';const f=$('fade');f.style.opacity=1;
+  setTimeout(()=>{
+    const v=$('memvid');v.pause();$('memv').classList.remove('on');$('memv').classList.add('hide');
+    const d=MEM_DOORS.find(d=>d.id===memId);if(d)place(d.x<W/2?40:280,d.y+22);
+    ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
+    f.style.opacity=0;setTimeout(()=>{S.mode='play'},450);
+  },500);
+}
+$('memvid').addEventListener('ended',endMemory);
+$('memSkip').onclick=e=>{e.stopPropagation();endMemory()};
+
 function interact(id){
   if(id==='grandpa'){
     if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
@@ -736,6 +771,8 @@ function interact(id){
   }else if(id==='leave'){
     if((S.memDone||[]).length<4)toast('회상 4개를 모두 마쳐야 나갈 수 있다',2200);
     else toast('(보스전 준비 중)',2000);
+  }else if(MEM_VIDEO[id]){
+    playMemory(id);
   }else if(/^mem[1-4]$/.test(id)){
     toast('(회상 장면 준비 중)',2000);
   }else if(id==='drawer'){
@@ -801,6 +838,7 @@ addEventListener('keydown',e=>{
   if(KEYDIR[e.code]&&!keyOrder.includes(e.code))keyOrder.push(e.code);
   if(S.mode==='note'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
   if(S.mode==='note'&&e.code==='Escape'){$('noteX').click();return}
+  if(S.mode==='memory'&&e.code==='Escape'){endMemory();return}
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
   if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
   if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
