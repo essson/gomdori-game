@@ -756,6 +756,16 @@ function endMemory(){
 $('memvid').addEventListener('ended',endMemory);
 $('memSkip').onclick=e=>{e.stopPropagation();endMemory()};
 
+function warpInner(){
+  Object.assign(S,{talked:true,pick:S.pick||'red',bought:true,given:true,holding:false,gotNote:true,noteRead:true,noteClosed:true});
+  if(!S.quests.length)S.quests=[{t:'밖에 나가서 꽃을 사자',done:true},{t:'할아버지께 꽃을 드리자',done:true},{t:'배낭에서 노트를 확인하자',done:true}];
+  CUT=null;P.lying=false;closePanel();
+  if(S.mode==='memory'){$('memvid').pause();$('memv').classList.remove('on');$('memv').classList.add('hide')}
+  ['title','dlg','note','dead','prompt'].forEach(i=>$(i).classList.add('hide'));
+  ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
+  $('fade').style.background='#000';
+  goScene('inner',null,'up');
+}
 function interact(id){
   if(id==='grandpa'){
     if(!S.talked)openTalk(TALK1,()=>{S.talked=true;addQuest('밖에 나가서 꽃을 사자')});
@@ -834,6 +844,8 @@ addEventListener('click',()=>{if(openPanel)closePanel()});
 
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
+  // 테스트용 바로가기: Cmd(또는 Ctrl)+Shift+Enter → 깊숙한 내면으로 이동
+  if(e.code==='Enter'&&e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();warpInner();return}
   keys[e.code]=true;
   if(KEYDIR[e.code]&&!keyOrder.includes(e.code))keyOrder.push(e.code);
   if(S.mode==='note'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
