@@ -880,7 +880,8 @@ function renderWeap(){
   [['sword'],[null]].forEach(([w])=>{
     const has=w&&S.weapons.includes(w);
     const s=document.createElement('div');s.className='slot'+(has?'':' empty');
-    s.innerHTML='<div class="gauge"><i style="width:'+(has?100:0)+'%"></i></div><div class="box">'+(has?'':'?')+'</div>';
+    // 게이지: 공격 5번이면 가득 참 → 1.5초 누르면 강화 공격 (공격 추가 때 연결 예정)
+    s.innerHTML='<div class="gauge"><i style="width:'+(has?Math.min(100,(S.gauge||0)/5*100):0)+'%"></i></div><div class="box">'+(has?'':'?')+'</div>';
     if(has){const c=document.createElement('canvas');c.width=12;c.height=22;drawSwordIcon(c.getContext('2d'),0,0,1);s.querySelector('.box').append(c)}
     el.append(s);
   });
