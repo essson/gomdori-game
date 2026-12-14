@@ -53,6 +53,17 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #panel .x{color:var(--ink);position:absolute;top:.4em;right:.6em;background:none;border:0;font:inherit;cursor:pointer;font-size:1.2em}
 </style>
 <div id="place" class="hide">병원</div>
+<style>
+#weap{position:absolute;right:2.5%;bottom:3.5%;display:flex;gap:.8vw}
+#weap .slot{width:clamp(34px,5.2vw,64px)}
+#weap .gauge{height:clamp(4px,.6vw,8px);background:#0008;border:2px solid #1d1b26;margin-bottom:4px}
+#weap .gauge i{display:block;height:100%;background:linear-gradient(#ffe27a,#e0a83a)}
+#weap .box{aspect-ratio:1;background:#1d1b26d9;border:3px solid #e8d9b0;display:grid;place-items:center}
+#weap .box canvas{width:70%;image-rendering:pixelated}
+#weap .slot.empty .box{border-style:dashed;border-color:#8a8794;color:#8a8794;font-size:clamp(12px,1.6vw,20px)}
+#weap .slot.empty .gauge{opacity:.35}
+</style>
+<div id="weap" class="hide"></div>
 <div id="hud" class="hide">
   <button class="btn" id="bagBtn">배낭</button>
   <button class="btn" id="questBtn">퀘스트</button>
@@ -107,7 +118,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
   <div class="candle"><i></i><b></b><u></u></div>
   <div class="book"><div class="pg l" id="pgL"></div><div class="pg r" id="pgR"></div></div>
   <button class="close" id="noteX">노트 닫기</button>
-  <div class="tip">화면을 누르거나 J를 누르면 다음 장</div>
+  <div class="tip">화면을 누르거나 H를 누르면 다음 장</div>
 </div>
 <div id="dead" class="hide"><div><h2>차에 치였어요...</h2><p>초록불일 때 횡단보도로 건너야 해요</p><button class="btn" id="retry">처음부터 다시하기</button></div></div>
 <div id="panel" class="hide"><button class="x" id="panelX" aria-label="닫기">×</button><h3 id="panelT"></h3><ul id="panelL"></ul></div>
@@ -418,7 +429,7 @@ const GRID=16,GOY=4,STEP=.17;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
-const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[]};
+const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
@@ -509,6 +520,72 @@ SCENES.inner={dark:true,name:'깊숙한 내면',bg:inner,h:H,spawn:[160,166],
   solid:[[0,0,W,38],[0,0,30,H],[W-30,0,30,H],[0,H-4,W,4]].concat(LAVA.map(([x,y,rx,ry])=>[x-rx-2,y-ry-2,rx*2+4,ry*2+4])),
   draw:(t,dt)=>drawInner(t,dt)};
 
+const blank=document.createElement('canvas');blank.width=W;blank.height=H;
+let quizL=0;
+SCENES.quiz={noHud:true,noPlayer:true,name:'',bg:blank,h:H,spawn:[160,100],spots:[],solid:[],
+  draw:(t,dt)=>{
+    quizL+=(S.quizLight-quizL)*Math.min(1,dt*1.5);
+    const c=[[4,4,6],[34,30,40],[72,66,84]],i=Math.min(1,Math.floor(quizL)),k=quizL-i,a=c[i],b=c[Math.min(2,i+1)];
+    g.fillStyle=`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*k)).join(',')})`;g.fillRect(0,0,W,H);
+    // 그림자 캐릭터
+    if(S.shadowOn){
+      const x=226,y=20+Math.sin(t/500)*2;
+      g.fillStyle='rgba(150,0,10,.18)';g.beginPath();g.ellipse(x,y+50,46,62,0,0,7);g.fill();
+      rect(g,x-12,y,24,26,'#000');rect(g,x-16,y+8,32,14,'#000');rect(g,x-8,y+26,16,8,'#000');rect(g,x-34,y+34,68,60,'#000');rect(g,x-40,y+50,80,44,'#000');
+      const e=Math.floor(t/140)%9?1:0;if(e){rect(g,x-9,y+11,5,3,'#ff2020');rect(g,x+4,y+11,5,3,'#ff2020')}
+    }
+  }};
+
+/* ---------- 검의 방 (보라색 가시덩굴, 가운데 상자, 끝에 출구) ---------- */
+const swordc=document.createElement('canvas');swordc.width=W;swordc.height=H;
+function buildSword(){
+  const c=swordc.getContext('2d');
+  rect(c,0,0,W,H,'#17101f');
+  for(let y=36;y<H;y+=16)for(let x=80;x<240;x+=16){rect(c,x+1,y+1,15,15,((x+y)/16)%2?'#2b2035':'#251b2e');rect(c,x+2,y+2,4,1,'#3a2c48')}
+  // 위쪽 벽과 출구
+  for(let y=0;y<36;y+=8)for(let x=((y/8)%2?-6:0);x<W;x+=12)rect(c,x+1,y+1,11,7,'#221830');
+  rect(c,0,32,W,4,'#0e0914');
+  rect(c,144,4,32,32,'#0e0914');rect(c,140,2,40,3,'#6a4a8a');rect(c,140,2,3,34,'#6a4a8a');rect(c,177,2,3,34,'#6a4a8a');
+  // 양쪽 보라색 가시덩굴
+  for(const [x0,x1] of [[0,80],[240,W]]){
+    rect(c,x0,36,x1-x0,H-36,'#24123a');
+    for(let i=0;i<140;i++){const x=x0+((i*37)%(x1-x0)),y=36+((i*53)%(H-36));rect(c,x,y,1,6,i%3?'#5b2d8a':'#7a46b0');rect(c,x+1,y+2,2,1,'#3d1f60')}
+  }
+  // 덩굴 가장자리의 꽃봉오리 줄기
+  for(const ex of [78,242])for(let y=50;y<H;y+=26){
+    const d=ex<W/2?1:-1;rect(c,ex,y,1,14,'#3d1f60');rect(c,ex+d*2,y-3,4,4,'#9b6fd0');rect(c,ex+d*2+1,y-2,2,2,'#e6c8ff');
+  }
+}
+let chestT=0;
+function drawSwordRoom(t,dt){
+  const x=148,y=84,open=S.chestOpen;
+  // 출구 빛
+  const pulse=.6+Math.sin(t/400)*.2;
+  g.save();g.globalCompositeOperation='lighter';
+  const gr=g.createRadialGradient(160,20,2,160,20,40);gr.addColorStop(0,`rgba(190,150,255,${.5*pulse})`);gr.addColorStop(1,'rgba(120,80,200,0)');g.fillStyle=gr;g.fillRect(110,0,100,60);
+  g.restore();
+  rect(g,146,6,28,30,`rgba(200,170,255,${.35*pulse})`);
+  // 상자
+  rect(g,x,y+6,24,14,'#6b4423');rect(g,x,y+6,24,2,'#8a5a30');rect(g,x+10,y+10,4,5,'#e2b04a');
+  if(!open){rect(g,x-1,y,26,8,'#7a4e28');rect(g,x-1,y,26,2,'#9a6834');rect(g,x+10,y+4,4,4,'#e2b04a')}
+  else{
+    rect(g,x-1,y-6,26,6,'#7a4e28');rect(g,x+2,y+6,20,3,'#ffe9a0');
+    chestT+=dt;
+    if(chestT<2.2){const r=Math.min(1,chestT/.8),sy=y-4-r*22;
+      g.save();g.globalCompositeOperation='lighter';const sg=g.createRadialGradient(160,sy+6,1,160,sy+6,26);sg.addColorStop(0,'rgba(255,240,180,.7)');sg.addColorStop(1,'rgba(255,200,100,0)');g.fillStyle=sg;g.fillRect(130,sy-20,60,52);g.restore();
+      drawSwordIcon(g,154,sy-4,1);}
+  }
+  rect(g,x+1,y+20,22,2,'#0008');
+}
+function drawSwordIcon(c,x,y,s){
+  rect(c,x+5*s,y,2*s,14*s,'#e8eef6');rect(c,x+6*s,y,1*s,13*s,'#ffffff');rect(c,x+5*s,y,2*s,1*s,'#cfd8e3');
+  rect(c,x+1*s,y+14*s,10*s,2*s,'#c9993f');rect(c,x+5*s,y+16*s,2*s,4*s,'#6b4423');rect(c,x+4*s,y+20*s,4*s,2*s,'#c9993f');
+}
+SCENES.sword={dark:true,name:'첫 번째 회상의 끝',bg:swordc,h:H,spawn:[160,166],
+  spots:[{id:'chest',x:160,y:116,label:'상자 열기',when:()=>!S.chestOpen},{id:'swordExit',x:160,y:42,label:'깊숙한 내면으로'}],
+  solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
+  draw:(t,dt)=>drawSwordRoom(t,dt)};
+
 function drawEmbers(t,dt){
   embers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/7)*.2;if(e.y<34){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,Math.random()<.5?'#ff5a3a':'#c0182a')});
   const a=.18+Math.sin(t/300)*.05;
@@ -579,7 +656,8 @@ function cutUpdate(dt,now){
   C.parts=C.parts.filter(p=>!p.dead);
   if(t>4.8&&!P.lying)P.lying=true;
   if(t>7.1&&!C.moved){C.moved=true;SC=SCENES.void;place(...SC.spawn);camY=0;$('place').textContent='?';C.parts=[]}
-  if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?')}
+  if(t>9.9){P.lying=false;CUT=null;S.mode='play';['hud','place'].forEach(i=>$(i).classList.remove('hide'));banner('?');
+    setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),900)}
 }
 function cutDraw(now){
   const C=CUT,t=C.t;
@@ -621,12 +699,13 @@ function place(x,y){
 const updateCam=()=>{camY=Math.max(0,Math.min(SC.h-H,Math.round(P.y-H/2)))};
 let locT;
 function banner(t){const el=$('loc');el.firstChild.textContent=t;el.classList.toggle('dark',!!SC.dark);el.classList.add('on');clearTimeout(locT);locT=setTimeout(()=>el.classList.remove('on'),1350)}
-function goScene(id,at,dir){
+function goScene(id,at,dir,then){
   S.mode='fade';$('fade').style.opacity=1;
   setTimeout(()=>{
     SC=SCENES[id];if(id==='street')seedCars();place(...(at||SC.spawn));P.dir=dir||'down';P.step=0;$('place').textContent=SC.name;updateCam();
+    ['hud','place'].forEach(i=>$(i).classList.toggle('hide',!!SC.noHud));
     $('fade').style.opacity=0;
-    setTimeout(()=>{S.mode='play';banner(SC.banner||SC.name)},450);
+    setTimeout(()=>{S.mode='play';if(!SC.noHud)banner(SC.banner||SC.name);if(then)then()},450);
   },500);
 }
 
@@ -653,7 +732,12 @@ const FACE={
 };
 const FPAL={g:'#d9d9d9',s:'#f0c9a4',k:'#4a3b33',w:'#eef6ff',e:'#2a2633',n:'#d8a882',m:'#cfcfcf',d:'#b8846a',b:'#9cc3df',l:'#7aa6c9',
   h:'#3b2a20',r:'#f39a9a',c:'#d9534f'};
-const NAME={grandpa:'할아버지',player:'나',granny:'꽃 파는 할머니'};
+const NAME={grandpa:'할아버지',player:'나',granny:'꽃 파는 할머니',shadow:'???'};
+function shadowFace(f){
+  rect(f,0,0,32,32,'#0a0a0d');
+  rect(f,10,4,12,13,'#000');rect(f,8,8,16,8,'#000');rect(f,4,20,24,12,'#000');rect(f,12,17,8,4,'#000');
+  rect(f,12,10,3,2,'#ff2020');rect(f,18,10,3,2,'#ff2020');rect(f,13,10,1,1,'#ffb0b0');rect(f,19,10,1,1,'#ffb0b0');
+}
 function grannyFace(f){
   rect(f,0,0,32,32,'#f3e3ef');
   rect(f,11,1,10,5,'#d7d7d7');rect(f,7,5,18,6,'#d7d7d7');rect(f,6,9,3,8,'#d7d7d7');rect(f,23,9,3,8,'#d7d7d7');
@@ -676,7 +760,8 @@ function openTalk(lines,done){
 function showLine(){
   const L=D.lines[D.i];$('who').textContent=NAME[L.who];D.shown=0;
   const f=$('face').getContext('2d');f.clearRect(0,0,32,32);
-  if(L.who==='granny')grannyFace(f);else{rect(f,0,0,32,32,L.who==='grandpa'?'#cfe0ea':'#f6e3c4');sprite(f,FACE[L.who],FPAL,0,0)}
+  $('txt').style.color=L.red?'#c4141c':'';
+  if(L.who==='granny')grannyFace(f);else if(L.who==='shadow')shadowFace(f);else{rect(f,0,0,32,32,L.who==='grandpa'?'#cfe0ea':'#f6e3c4');sprite(f,FACE[L.who],FPAL,0,0)}
   $('ch').innerHTML='';$('more').style.display=L.choices?'none':'';
 }
 function showChoices(){
@@ -748,10 +833,33 @@ function endMemory(){
   S.mode='fade';const f=$('fade');f.style.opacity=1;
   setTimeout(()=>{
     const v=$('memvid');v.pause();$('memv').classList.remove('on');$('memv').classList.add('hide');
+    if(memId==='mem2'){f.style.opacity=0;startQuiz();return}
     const d=MEM_DOORS.find(d=>d.id===memId);if(d)place(d.x<W/2?40:280,d.y+22);
     ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
     f.style.opacity=0;setTimeout(()=>{S.mode='play'},450);
   },500);
+}
+/* ---------- 회상 뒤 질문 (검은 공간, 맞출수록 밝아짐) ---------- */
+function quizWrong(msg){
+  S.shadowOn=true;
+  openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;goScene('void')});
+}
+function startQuiz(){
+  SC=SCENES.quiz;S.quizLight=0;S.shadowOn=false;
+  ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
+  openTalk([
+    {who:'player',t:'앞으로는 음료수론....',choices:[['물을 자주 마셔야겠다!',quizQ2],['달달한 탄산음료 마셔야지!',()=>quizWrong('으하하하 역시 바뀌지 않는군')]]}
+  ]);
+}
+function quizQ2(){
+  S.quizLight=1;
+  openTalk([
+    {who:'player',t:'그리고 게임 할 때, 공부 할 때 출출하니까...',choices:[['먹기 쉬운 과자, 젤리 같은 가공식품을 먹어야겠다!',()=>quizWrong('역시 어리석군...')],['과일이나 요거트 같은 자연식품을 먹어야겠다!',quizDone]]}
+  ]);
+}
+function quizDone(){
+  S.quizLight=2;S.shadowOn=true;
+  openTalk([{who:'shadow',t:'...'}],()=>{S.shadowOn=false;goScene('sword',null,'up')});
 }
 $('memvid').addEventListener('ended',endMemory);
 $('memSkip').onclick=e=>{e.stopPropagation();endMemory()};
@@ -765,6 +873,17 @@ function warpInner(){
   ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
   $('fade').style.background='#000';
   goScene('inner',null,'up');
+}
+function renderWeap(){
+  const el=$('weap');el.innerHTML='';
+  // 첫 칸: 검 / 둘째 칸: 두 번째 회상에서 얻을 무기
+  [['sword'],[null]].forEach(([w])=>{
+    const has=w&&S.weapons.includes(w);
+    const s=document.createElement('div');s.className='slot'+(has?'':' empty');
+    s.innerHTML='<div class="gauge"><i style="width:'+(has?100:0)+'%"></i></div><div class="box">'+(has?'':'?')+'</div>';
+    if(has){const c=document.createElement('canvas');c.width=12;c.height=22;drawSwordIcon(c.getContext('2d'),0,0,1);s.querySelector('.box').append(c)}
+    el.append(s);
+  });
 }
 function interact(id){
   if(id==='grandpa'){
@@ -781,10 +900,17 @@ function interact(id){
   }else if(id==='leave'){
     if((S.memDone||[]).length<4)toast('회상 4개를 모두 마쳐야 나갈 수 있다',2200);
     else toast('(보스전 준비 중)',2000);
+  }else if(MEM_VIDEO[id]&&S.memDone.includes(id)){
+    toast('이미 마친 회상이다',1800);
   }else if(MEM_VIDEO[id]){
     playMemory(id);
   }else if(/^mem[1-4]$/.test(id)){
     toast('(회상 장면 준비 중)',2000);
+  }else if(id==='chest'){
+    S.chestOpen=true;chestT=0;
+    setTimeout(()=>{S.weapons=['sword'];if(!S.memDone.includes('mem2'))S.memDone.push('mem2');renderWeap();toast('<em>획득</em>검',2200)},900);
+  }else if(id==='swordExit'){
+    const d=MEM_DOORS.find(d=>d.id==='mem2');goScene('inner',[40,d.y+22],'right');
   }else if(id==='drawer'){
     S.gotNote=true;toast('노트를 얻었다',1600);
     setTimeout(()=>addQuest('배낭에서 노트를 확인하자'),1800);
@@ -848,12 +974,12 @@ addEventListener('keydown',e=>{
   if(e.code==='Enter'&&e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();warpInner();return}
   keys[e.code]=true;
   if(KEYDIR[e.code]&&!keyOrder.includes(e.code))keyOrder.push(e.code);
-  if(S.mode==='note'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
+  if(S.mode==='note'&&(e.code==='KeyH'||e.code==='Space'||e.code==='Enter')){e.preventDefault();nextPage();return}
   if(S.mode==='note'&&e.code==='Escape'){$('noteX').click();return}
   if(S.mode==='memory'&&e.code==='Escape'){endMemory();return}
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
-  if(S.mode==='talk'&&(e.code==='KeyJ'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
-  if(S.mode==='play'&&e.code==='KeyJ'&&near)interact(near.id);
+  if(S.mode==='talk'&&(e.code==='KeyH'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
+  if(S.mode==='play'&&e.code==='KeyH'&&near)interact(near.id);
   if(e.code==='Escape'&&openPanel)closePanel();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;const i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});
@@ -861,7 +987,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[]});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;place(...SC.spawn);P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
@@ -898,12 +1024,13 @@ function frame(now){
     updateCam();
   }else near=null;
   // 그리기
+  $('weap').classList.toggle('hide',!(S.weapons.length&&!$('hud').classList.contains('hide')));
   if(CUT)cutUpdate(dt,now);
   g.clearRect(0,0,W,H);g.save();
   if(CUT&&CUT.shake)g.translate(Math.round(rnd(-1,1)*CUT.shake),Math.round(rnd(-1,1)*CUT.shake));
   g.translate(0,-camY);
   g.drawImage(SC.bg,0,0);
-  if(P.lying)drawKidLying(P.x,P.y);else drawKid(P.x,P.y,P.dir,P.step);
+  if(SC.noPlayer);else if(P.lying)drawKidLying(P.x,P.y);else drawKid(P.x,P.y,P.dir,P.step);
   if(S.holding&&S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
   if(CUT)cutDraw(now);
@@ -912,7 +1039,7 @@ function frame(now){
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
-    pr.innerHTML='<b>J</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':near.label);
+    pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':near.label);
     const below=P.y-camY<48;
     pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
     pr.style.transform=below?'translate(-50%,0)':'translate(-50%,-100%)';
@@ -927,7 +1054,7 @@ function frame(now){
   }
   requestAnimationFrame(frame);
 }
-buildRoom();buildHall();buildStreet();buildVoid();buildInner();
+buildRoom();buildHall();buildStreet();buildVoid();buildInner();buildSword();
 place(...SC.spawn);
 requestAnimationFrame(frame);
 
