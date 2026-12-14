@@ -429,7 +429,7 @@ const GRID=16,GOY=4,STEP=.17;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
-const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
+const S={mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
@@ -556,7 +556,7 @@ function buildSword(){
     const d=ex<W/2?1:-1;rect(c,ex,y,1,14,'#3d1f60');rect(c,ex+d*2,y-3,4,4,'#9b6fd0');rect(c,ex+d*2+1,y-2,2,2,'#e6c8ff');
   }
 }
-let chestT=0;
+let chestT=99; // 이미 보상을 받았으면 상자는 열린 채로, 검이 다시 떠오르지 않음
 function drawSwordRoom(t,dt){
   const x=148,y=84,open=S.chestOpen;
   // 출구 빛
@@ -818,7 +818,7 @@ $('noteX').onclick=e=>{
 const MEM_VIDEO={mem2:'memory1.mp4'};
 let memId=null;
 function playMemory(id){
-  memId=id;S.mode='memory';
+  memId=id;S.mode='memory';if(!S.memSeen.includes(id))S.memSeen.push(id);
   ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
   const f=$('fade');f.style.background='#fff3d6';f.style.opacity=1;
   const v=$('memvid');v.src=MEM_VIDEO[id];v.load();
@@ -901,8 +901,6 @@ function interact(id){
   }else if(id==='leave'){
     if((S.memDone||[]).length<4)toast('회상 4개를 모두 마쳐야 나갈 수 있다',2200);
     else toast('(보스전 준비 중)',2000);
-  }else if(MEM_VIDEO[id]&&S.memDone.includes(id)){
-    toast('이미 마친 회상이다',1800);
   }else if(MEM_VIDEO[id]){
     playMemory(id);
   }else if(/^mem[1-4]$/.test(id)){
@@ -988,7 +986,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;place(...SC.spawn);P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
@@ -1040,7 +1038,7 @@ function frame(now){
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
-    pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':near.label);
+    pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':MEM_VIDEO[near.id]&&S.memSeen.includes(near.id)?'회상 다시하기':near.label);
     const below=P.y-camY<48;
     pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
     pr.style.transform=below?'translate(-50%,0)':'translate(-50%,-100%)';
