@@ -842,7 +842,7 @@ function endMemory(){
 /* ---------- 회상 뒤 질문 (검은 공간, 맞출수록 밝아짐) ---------- */
 function quizWrong(msg){
   S.shadowOn=true;
-  openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;goScene('void')});
+  openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;goScene('void',null,'down',()=>setTimeout(()=>openTalk([{who:'player',t:'저 괴물에게 좋은 선택을 해선 안돼..'}]),500))});
 }
 function startQuiz(){
   SC=SCENES.quiz;S.quizLight=0;S.shadowOn=false;
@@ -872,7 +872,7 @@ function warpInner(){
   ['title','dlg','note','dead','prompt'].forEach(i=>$(i).classList.add('hide'));
   ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
   $('fade').style.background='#000';
-  goScene('void',null,'down');
+  goScene('void',null,'down',()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),500));
 }
 function renderWeap(){
   const el=$('weap');el.innerHTML='';
