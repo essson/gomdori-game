@@ -462,7 +462,7 @@ SCENES.void={dark:true,name:'?',bg:voidc,h:H,spawn:[160,112],spots:[{id:'deep',x
   solid:[[0,0,W,36],[0,0,16,H],[W-16,0,16,H],[0,H-4,W,4]],
   draw:(t,dt)=>drawEmbers(t,dt)};
 const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:6+Math.random()*12}));
-/* ---------- 깊숙한 내면 (주황·회색 지옥, 용암 웅덩이와 연기, 빛나는 회상의 문 4개) ---------- */
+/* ---------- 나의 내면 (주황·회색 지옥, 용암 웅덩이와 연기, 빛나는 회상의 문 4개) ---------- */
 const inner=document.createElement('canvas');inner.width=W;inner.height=H;
 const LAVA=[[160,104,30,16],[86,150,16,8],[236,58,18,9]]; // 가운데 x, y, 가로 반지름, 세로 반지름
 const MEM_DOORS=[{id:'mem1',x:22,y:52},{id:'mem2',x:22,y:122},{id:'mem3',x:288,y:52},{id:'mem4',x:288,y:122}];
@@ -515,7 +515,7 @@ function drawInner(t,dt){
 }
 const iembers=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,v:8+Math.random()*14}));
 function drawFlakesEmber(t,dt){iembers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/6)*.25;if(e.y<36){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,'#ff9a3a')})}
-SCENES.inner={dark:true,name:'깊숙한 내면',bg:inner,h:H,spawn:[160,166],
+SCENES.inner={dark:true,name:'나의 내면',bg:inner,h:H,spawn:[160,166],
   spots:[{id:'leave',x:160,y:42,label:'이곳에서 나가기'}].concat(MEM_DOORS.map(d=>({id:d.id,x:d.x<W/2?40:280,y:d.y+22,label:'회상하기'}))),
   solid:[[0,0,W,38],[0,0,30,H],[W-30,0,30,H],[0,H-4,W,4]].concat(LAVA.map(([x,y,rx,ry])=>[x-rx-2,y-ry-2,rx*2+4,ry*2+4])),
   draw:(t,dt)=>drawInner(t,dt)};
@@ -582,7 +582,7 @@ function drawSwordIcon(c,x,y,s){
   rect(c,x+1*s,y+14*s,10*s,2*s,'#c9993f');rect(c,x+5*s,y+16*s,2*s,4*s,'#6b4423');rect(c,x+4*s,y+20*s,4*s,2*s,'#c9993f');
 }
 SCENES.sword={dark:true,name:'첫 번째 회상의 끝',bg:swordc,h:H,spawn:[160,166],
-  spots:[{id:'chest',x:160,y:116,label:'상자 열기',when:()=>!S.chestOpen},{id:'swordExit',x:160,y:42,label:'깊숙한 내면으로'}],
+  spots:[{id:'chest',x:160,y:116,label:'상자 열기',when:()=>!S.chestOpen},{id:'swordExit',x:160,y:42,label:'나의 내면으로'}],
   solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
   draw:(t,dt)=>drawSwordRoom(t,dt)};
 
@@ -872,7 +872,7 @@ function warpInner(){
   ['title','dlg','note','dead','prompt'].forEach(i=>$(i).classList.add('hide'));
   ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
   $('fade').style.background='#000';
-  goScene('inner',null,'up');
+  goScene('void',null,'down');
 }
 function renderWeap(){
   const el=$('weap');el.innerHTML='';
@@ -969,7 +969,7 @@ addEventListener('click',()=>{if(openPanel)closePanel()});
 
 /* ---------- 입력 (한글 입력 상태에서도 되도록 e.code 사용) ---------- */
 addEventListener('keydown',e=>{
-  // 테스트용 바로가기: Cmd(또는 Ctrl)+Shift+Enter → 깊숙한 내면으로 이동
+  // 테스트용 바로가기: Cmd(또는 Ctrl)+Shift+Enter → '?' 방으로 이동
   if(e.code==='Enter'&&e.shiftKey&&(e.metaKey||e.ctrlKey)){e.preventDefault();warpInner();return}
   keys[e.code]=true;
   if(KEYDIR[e.code]&&!keyOrder.includes(e.code))keyOrder.push(e.code);
