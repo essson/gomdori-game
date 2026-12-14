@@ -438,7 +438,7 @@ const GRID=16,GOY=4,STEP=.17;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
-const S={hp:5,mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false};
+const S={hp:5,mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
@@ -547,27 +547,31 @@ SCENES.quiz={noHud:true,noPlayer:true,name:'',bg:blank,h:H,spawn:[160,100],spots
 
 /* ---------- 검의 방 (보라색 가시덩굴, 가운데 상자, 끝에 출구) ---------- */
 const swordc=document.createElement('canvas');swordc.width=W;swordc.height=H;
-function buildSword(){
-  const c=swordc.getContext('2d');
-  rect(c,0,0,W,H,'#17101f');
-  for(let y=36;y<H;y+=16)for(let x=80;x<240;x+=16){rect(c,x+1,y+1,15,15,((x+y)/16)%2?'#2b2035':'#251b2e');rect(c,x+2,y+2,4,1,'#3a2c48')}
+const VINE_P={
+  sword:{bg:'#17101f',t1:'#2b2035',t2:'#251b2e',t3:'#3a2c48',wall:'#221830',edge:'#0e0914',frame:'#6a4a8a',vb:'#24123a',v1:'#5b2d8a',v2:'#7a46b0',vd:'#3d1f60',bud:'#9b6fd0',budc:'#e6c8ff'},
+  heart:{bg:'#1f1014',t1:'#35202a',t2:'#2e1b24',t3:'#4a2c38',wall:'#30181f',edge:'#140a0e',frame:'#8a4a62',vb:'#3a1224',v1:'#8a2d55',v2:'#b0467a',vd:'#601f3d',bud:'#d06f9b',budc:'#ffc8e0'}};
+function buildVineRoom(cv,P){
+  const c=cv.getContext('2d');
+  rect(c,0,0,W,H,P.bg);
+  for(let y=36;y<H;y+=16)for(let x=80;x<240;x+=16){rect(c,x+1,y+1,15,15,((x+y)/16)%2?P.t1:P.t2);rect(c,x+2,y+2,4,1,P.t3)}
   // 위쪽 벽과 출구
-  for(let y=0;y<36;y+=8)for(let x=((y/8)%2?-6:0);x<W;x+=12)rect(c,x+1,y+1,11,7,'#221830');
-  rect(c,0,32,W,4,'#0e0914');
-  rect(c,144,4,32,32,'#0e0914');rect(c,140,2,40,3,'#6a4a8a');rect(c,140,2,3,34,'#6a4a8a');rect(c,177,2,3,34,'#6a4a8a');
-  // 양쪽 보라색 가시덩굴
+  for(let y=0;y<36;y+=8)for(let x=((y/8)%2?-6:0);x<W;x+=12)rect(c,x+1,y+1,11,7,P.wall);
+  rect(c,0,32,W,4,P.edge);
+  rect(c,144,4,32,32,P.edge);rect(c,140,2,40,3,P.frame);rect(c,140,2,3,34,P.frame);rect(c,177,2,3,34,P.frame);
+  // 양쪽 가시덩굴
   for(const [x0,x1] of [[0,80],[240,W]]){
-    rect(c,x0,36,x1-x0,H-36,'#24123a');
-    for(let i=0;i<140;i++){const x=x0+((i*37)%(x1-x0)),y=36+((i*53)%(H-36));rect(c,x,y,1,6,i%3?'#5b2d8a':'#7a46b0');rect(c,x+1,y+2,2,1,'#3d1f60')}
+    rect(c,x0,36,x1-x0,H-36,P.vb);
+    for(let i=0;i<140;i++){const x=x0+((i*37)%(x1-x0)),y=36+((i*53)%(H-36));rect(c,x,y,1,6,i%3?P.v1:P.v2);rect(c,x+1,y+2,2,1,P.vd)}
   }
-  // 덩굴 가장자리의 꽃봉오리 줄기
   for(const ex of [78,242])for(let y=50;y<H;y+=26){
-    const d=ex<W/2?1:-1;rect(c,ex,y,1,14,'#3d1f60');rect(c,ex+d*2,y-3,4,4,'#9b6fd0');rect(c,ex+d*2+1,y-2,2,2,'#e6c8ff');
+    const d=ex<W/2?1:-1;rect(c,ex,y,1,14,P.vd);rect(c,ex+d*2,y-3,4,4,P.bud);rect(c,ex+d*2+1,y-2,2,2,P.budc);
   }
 }
+function buildSword(){buildVineRoom(swordc,VINE_P.sword);buildVineRoom(heartc,VINE_P.heart)}
+const heartc=document.createElement('canvas');heartc.width=W;heartc.height=H;
 let chestT=99; // 이미 보상을 받았으면 상자는 열린 채로, 검이 다시 떠오르지 않음
-function drawSwordRoom(t,dt){
-  const x=148,y=84,open=S.chestOpen;
+function drawSwordRoom(t,dt,kind){
+  const x=148,y=84,open=kind==='heart'?S.chest2Open:S.chestOpen;
   // 출구 빛
   const pulse=.6+Math.sin(t/400)*.2;
   g.save();g.globalCompositeOperation='lighter';
@@ -582,10 +586,11 @@ function drawSwordRoom(t,dt){
     chestT+=dt;
     if(chestT<2.2){const r=Math.min(1,chestT/.8),sy=y-4-r*22;
       g.save();g.globalCompositeOperation='lighter';const sg=g.createRadialGradient(160,sy+6,1,160,sy+6,26);sg.addColorStop(0,'rgba(255,240,180,.7)');sg.addColorStop(1,'rgba(255,200,100,0)');g.fillStyle=sg;g.fillRect(130,sy-20,60,52);g.restore();
-      drawSwordIcon(g,154,sy-4,1);}
+      if(kind==='heart')drawHeartIcon(g,153,sy,2);else drawSwordIcon(g,154,sy-4,1);}
   }
   rect(g,x+1,y+20,22,2,'#0008');
 }
+function drawHeartIcon(c,x,y,s){HEART.forEach((r,j)=>[...r].forEach((ch,k)=>{if(ch!=='.')rect(c,x+k*s,y+j*s,s,s,ch==='W'?'#ffb3bd':'#e4374b')}))}
 function drawSwordIcon(c,x,y,s){
   rect(c,x+5*s,y,2*s,14*s,'#e8eef6');rect(c,x+6*s,y,1*s,13*s,'#ffffff');rect(c,x+5*s,y,2*s,1*s,'#cfd8e3');
   rect(c,x+1*s,y+14*s,10*s,2*s,'#c9993f');rect(c,x+5*s,y+16*s,2*s,4*s,'#6b4423');rect(c,x+4*s,y+20*s,4*s,2*s,'#c9993f');
@@ -593,7 +598,11 @@ function drawSwordIcon(c,x,y,s){
 SCENES.sword={dark:true,name:'첫 번째 회상의 끝',bg:swordc,h:H,spawn:[160,166],
   spots:[{id:'chest',x:160,y:116,label:'상자 열기',when:()=>!S.chestOpen},{id:'swordExit',x:160,y:42,label:'나의 내면으로'}],
   solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
-  draw:(t,dt)=>drawSwordRoom(t,dt)};
+  draw:(t,dt)=>drawSwordRoom(t,dt,'sword')};
+SCENES.heart={dark:true,name:'두 번째 회상의 끝',bg:heartc,h:H,spawn:[160,166],
+  spots:[{id:'chest2',x:160,y:116,label:'상자 열기',when:()=>!S.chest2Open},{id:'heartExit',x:160,y:42,label:'나의 내면으로'}],
+  solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
+  draw:(t,dt)=>drawSwordRoom(t,dt,'heart')};
 
 function drawEmbers(t,dt){
   embers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/7)*.2;if(e.y<34){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,Math.random()<.5?'#ff5a3a':'#c0182a')});
@@ -842,33 +851,43 @@ function endMemory(){
   S.mode='fade';const f=$('fade');f.style.opacity=1;
   setTimeout(()=>{
     const v=$('memvid');v.pause();$('memv').classList.remove('on');$('memv').classList.add('hide');
-    if(memId==='mem2'){f.style.opacity=0;startQuiz();return}
+    if(memId==='mem2'||memId==='mem1'){f.style.opacity=0;startQuiz(memId);return}
     const d=MEM_DOORS.find(d=>d.id===memId);if(d)place(d.x<W/2?40:280,d.y+22);
     ['hud','place'].forEach(i=>$(i).classList.remove('hide'));
     f.style.opacity=0;setTimeout(()=>{S.mode='play'},450);
   },500);
 }
 /* ---------- 회상 뒤 질문 (검은 공간, 맞출수록 밝아짐) ---------- */
+// 틀리면: 그림자 대사 → '?'로 돌아감(무기·진행상황 유지), 하트 1 감소
 function quizWrong(msg){
   S.shadowOn=true;
-  openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;goScene('void',null,'down',()=>setTimeout(()=>openTalk([{who:'player',t:'저 괴물에게 좋은 선택을 해선 안돼..'}]),500))});
+  openTalk([{who:'shadow',t:msg,red:true}],()=>{S.shadowOn=false;goScene('void',null,'down',()=>{
+    setTimeout(()=>{if(S.hp>1)hurt();},300); // 하트 0이 될 때 처리는 아직 미정 → 최소 1칸 유지
+    setTimeout(()=>openTalk([{who:'player',t:'저 괴물에게 좋은 선택을 해선 안돼..'}]),800)})});
 }
-function startQuiz(){
+const QUIZ={
+  mem2:{q1:['앞으로는 음료수론....',[['물을 자주 마셔야겠다!',true],['달달한 탄산음료 마셔야지!','으하하하 역시 바뀌지 않는군']]],
+        q2:['그리고 게임 할 때, 공부 할 때 출출하니까...',[['먹기 쉬운 과자, 젤리 같은 가공식품을 먹어야겠다!','역시 어리석군...'],['과일이나 요거트 같은 자연식품을 먹어야겠다!',true]]],
+        win:'...',room:'sword'},
+  mem1:{q1:['앞으론..',[['밥먹고 간단한 산책으로 혈당을 낮춰야겠다!',true],['밥먹고 누워서 재밌는 릴스봐야지!','좋다... 계속 그렇게 해라.']]],
+        q2:['그리고,',[['매일 게임보단 주기적으로 운동도 해야겠다!',true],['오늘은 어떤 gta 퀘스트를 할까?','흠.. 나도..']]],
+        win:'윽..',room:'heart'}};
+let quizId='mem2';
+function quizAsk(step){
+  const [t,opts]=QUIZ[quizId][step];
+  openTalk([{who:'player',t,choices:opts.map(([label,r])=>[label,()=>r===true?(step==='q1'?quizQ2():quizDone()):quizWrong(r)])}]);
+}
+function startQuiz(id){
+  quizId=id||'mem2';
   SC=SCENES.quiz;S.quizLight=0;S.shadowOn=false;
   ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
-  openTalk([
-    {who:'player',t:'앞으로는 음료수론....',choices:[['물을 자주 마셔야겠다!',quizQ2],['달달한 탄산음료 마셔야지!',()=>quizWrong('으하하하 역시 바뀌지 않는군')]]}
-  ]);
+  quizAsk('q1');
 }
-function quizQ2(){
-  S.quizLight=1;
-  openTalk([
-    {who:'player',t:'그리고 게임 할 때, 공부 할 때 출출하니까...',choices:[['먹기 쉬운 과자, 젤리 같은 가공식품을 먹어야겠다!',()=>quizWrong('역시 어리석군...')],['과일이나 요거트 같은 자연식품을 먹어야겠다!',quizDone]]}
-  ]);
-}
+function quizQ2(){S.quizLight=1;quizAsk('q2')}
 function quizDone(){
   S.quizLight=2;S.shadowOn=true;
-  openTalk([{who:'shadow',t:'...'}],()=>{S.shadowOn=false;goScene('sword',null,'up')});
+  const Q=QUIZ[quizId];
+  openTalk([{who:'shadow',t:Q.win}],()=>{S.shadowOn=false;goScene(Q.room,null,'up')});
 }
 $('memvid').addEventListener('ended',endMemory);
 $('memSkip').onclick=e=>{e.stopPropagation();endMemory()};
@@ -965,6 +984,11 @@ function interact(id){
   }else if(id==='chest'){
     S.chestOpen=true;chestT=0;
     setTimeout(()=>{S.weapons=['sword'];if(!S.memDone.includes('mem2'))S.memDone.push('mem2');renderWeap();toast('<em>획득</em>검',2200)},900);
+  }else if(id==='chest2'){
+    S.chest2Open=true;chestT=0;
+    setTimeout(()=>{S.hp=Math.min(5,S.hp+1);renderHearts();if(!S.memDone.includes('mem1'))S.memDone.push('mem1');toast('<em>획득</em>하트 1',2200)},900);
+  }else if(id==='heartExit'){
+    const d=MEM_DOORS.find(d=>d.id==='mem1');goScene('inner',[40,d.y+22],'right');
   }else if(id==='swordExit'){
     const d=MEM_DOORS.find(d=>d.id==='mem2');goScene('inner',[40,d.y+22],'right');
   }else if(id==='drawer'){
@@ -1044,7 +1068,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,gauge:0,hp:5});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false,gauge:0,hp:5});
   renderHearts();
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
