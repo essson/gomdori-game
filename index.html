@@ -901,12 +901,6 @@ function drawAttack(dt){
   ATK.t+=dt;const p=Math.min(1,ATK.t/.22),fade=ATK.t<.22?1:Math.max(0,1-(ATK.t-.22)/.15);
   if(fade<=0){ATK=null;return}
   const G=16;
-  // 공격 범위 (3칸)
-  ATK.cells.forEach(([cx,cy],i)=>{
-    const x=cx*G,y=GOY+cy*G;
-    g.fillStyle=`rgba(255,240,200,${.22*fade})`;g.fillRect(x+1,y+1,G-2,G-2);
-    g.strokeStyle=`rgba(255,255,255,${.5*fade})`;g.lineWidth=1;g.strokeRect(x+1.5,y+1.5,G-3,G-3);
-  });
   // 휘두르는 궤적
   const [dx,dy]=DIRV[ATK.dir],base=Math.atan2(dy,dx),cx0=P.x,cy0=P.y-7;
   const a0=base-1.1,a1=a0+2.2*p;
