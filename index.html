@@ -929,7 +929,7 @@ function hurt(){S.hp=Math.max(0,S.hp-1);renderHearts();const h=$('hearts');h.cla
 function wakeHurt(){
   S.hp=5;renderHearts();
   openTalk([{who:'player',t:'으윽..'}],()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),300));
-  [500,1000,1500].forEach(ms=>setTimeout(hurt,ms));
+  [800,1600,2400].forEach(ms=>setTimeout(hurt,ms)); // 0.8초 간격
 }
 function renderWeap(){
   const el=$('weap');el.innerHTML='';
