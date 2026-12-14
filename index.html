@@ -874,6 +874,41 @@ function warpInner(){
   $('fade').style.background='#000';
   goScene('void',null,'down',()=>setTimeout(()=>openTalk([{who:'player',t:'내가 뭘 했길래 당뇨가 내 몸 안으로 들어온거지?....'}]),500));
 }
+/* ---------- 검 공격: J, 앞쪽 1칸 × 가로 3칸 ---------- */
+let ATK=null,atkCD=0;
+const DIRV={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function attackCells(){ // 앞 1칸, 바라보는 방향의 가로로 3칸
+  const [dx,dy]=DIRV[P.dir];const fx=P.cx+dx,fy=P.cy+dy;
+  return [-1,0,1].map(k=>dx?[fx,fy+k]:[fx+k,fy]);
+}
+function attack(){
+  if(!S.weapons.includes('sword')||atkCD>0)return;
+  ATK={t:0,dir:P.dir,cells:attackCells()};atkCD=.35;
+  S.gauge=Math.min(5,(S.gauge||0)+1);renderWeap(); // 5번이면 가득 (강화 공격은 나중에)
+}
+function drawAttack(dt){
+  atkCD=Math.max(0,atkCD-dt);
+  if(!ATK)return;
+  ATK.t+=dt;const p=Math.min(1,ATK.t/.22),fade=ATK.t<.22?1:Math.max(0,1-(ATK.t-.22)/.15);
+  if(fade<=0){ATK=null;return}
+  const G=16;
+  // 공격 범위 (3칸)
+  ATK.cells.forEach(([cx,cy],i)=>{
+    const x=cx*G,y=GOY+cy*G;
+    g.fillStyle=`rgba(255,240,200,${.22*fade})`;g.fillRect(x+1,y+1,G-2,G-2);
+    g.strokeStyle=`rgba(255,255,255,${.5*fade})`;g.lineWidth=1;g.strokeRect(x+1.5,y+1.5,G-3,G-3);
+  });
+  // 휘두르는 궤적
+  const [dx,dy]=DIRV[ATK.dir],base=Math.atan2(dy,dx),cx0=P.x,cy0=P.y-7;
+  const a0=base-1.1,a1=a0+2.2*p;
+  g.save();g.lineCap='round';
+  g.strokeStyle=`rgba(255,236,170,${.55*fade})`;g.lineWidth=6;g.beginPath();g.arc(cx0,cy0,18,a0,a1);g.stroke();
+  g.strokeStyle=`rgba(255,255,255,${fade})`;g.lineWidth=2;g.beginPath();g.arc(cx0,cy0,18,a0,a1);g.stroke();
+  // 칼날
+  const bx=cx0+Math.cos(a1)*20,by=cy0+Math.sin(a1)*20;
+  g.strokeStyle=`rgba(232,238,246,${fade})`;g.lineWidth=2;g.beginPath();g.moveTo(cx0+Math.cos(a1)*6,cy0+Math.sin(a1)*6);g.lineTo(bx,by);g.stroke();
+  g.restore();
+}
 function renderWeap(){
   const el=$('weap');el.innerHTML='';
   // 첫 칸: 검 / 둘째 칸: 두 번째 회상에서 얻을 무기
@@ -979,6 +1014,7 @@ addEventListener('keydown',e=>{
   if(S.mode==='talk'&&/^Digit[1-9]$/.test(e.code)){const b=$('ch').children[+e.code.slice(5)-1];b&&b.click();return}
   if(S.mode==='talk'&&(e.code==='KeyH'||e.code==='Space'||e.code==='Enter')){e.preventDefault();advance();return}
   if(S.mode==='play'&&e.code==='KeyH'&&near)interact(near.id);
+  if(S.mode==='play'&&e.code==='KeyJ'&&!e.repeat)attack();
   if(e.code==='Escape'&&openPanel)closePanel();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;const i=keyOrder.indexOf(e.code);if(i>=0)keyOrder.splice(i,1)});
@@ -986,7 +1022,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,gauge:0});
   CUT=null;P.lying=false;
   $('note').classList.add('hide');
   SC=SCENES.hospital;place(...SC.spawn);P.dir='down';P.step=0;camY=0;$('place').textContent=SC.name;
@@ -1032,6 +1068,7 @@ function frame(now){
   if(SC.noPlayer);else if(P.lying)drawKidLying(P.x,P.y);else drawKid(P.x,P.y,P.dir,P.step);
   if(S.holding&&S.bought&&!S.given)bouquet(g,Math.round(P.x)+(P.dir==='left'?-10:5),Math.round(P.y)-9,S.pick);
   SC.draw(now,dt);
+  drawAttack(dt);
   if(CUT)cutDraw(now);
   g.restore();
   if(CUT)cutOverlay();
