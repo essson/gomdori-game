@@ -439,7 +439,7 @@ const GRID=16,GOY=4,STEP=.17;
 const KEYDIR={KeyW:['up',0,-1],KeyS:['down',0,1],KeyA:['left',-1,0],KeyD:['right',1,0]};
 const keyOrder=[];
 const keys={};
-const S={hp:5,mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false};
+const S={hp:5,maxHp:5,mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false};
 const SCENES={
   hospital:{name:'병원',banner:'병실',bg:room,h:H,spawn:[160,112],
     spots:[{id:'drawer',x:94,y:66,label:'서랍 열기',when:()=>S.given&&!S.gotNote},{id:'grandpa',x:74,y:84,label:'대화하기',when:()=>!(S.given&&S.gotNote)},{id:'door',x:300,y:156,label:'나가기'}],
@@ -476,6 +476,10 @@ const embers=Array.from({length:40},()=>({x:Math.random()*W,y:Math.random()*H,v:
 const inner=document.createElement('canvas');inner.width=W;inner.height=H;
 const LAVA=[[160,104,30,16],[86,150,16,8],[236,58,18,9]]; // 가운데 x, y, 가로 반지름, 세로 반지름
 const MEM_DOORS=[{id:'mem1',x:22,y:52},{id:'mem2',x:22,y:122},{id:'mem3',x:288,y:52},{id:'mem4',x:288,y:122}];
+// 순서: 좌하 → 좌상 → 우하 → 우상
+const MEM_ORDER=['mem2','mem1','mem4','mem3'];
+const MEM_NAME={mem2:'첫 번째 내면',mem1:'두 번째 내면',mem4:'세 번째 내면',mem3:'네 번째 내면'};
+function memLockedBy(id){const i=MEM_ORDER.indexOf(id);for(let j=0;j<i;j++)if(!S.memDone.includes(MEM_ORDER[j]))return MEM_ORDER[j];return null}
 function buildInner(){
   const c=inner.getContext('2d');
   rect(c,0,0,W,H,'#2a1210');
@@ -526,7 +530,7 @@ function drawInner(t,dt){
 const iembers=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*H,v:8+Math.random()*14}));
 function drawFlakesEmber(t,dt){iembers.forEach(e=>{e.y-=e.v*dt;e.x+=Math.sin(e.y/6)*.25;if(e.y<36){e.y=H;e.x=Math.random()*W}rect(g,e.x,e.y,1,1,'#ff9a3a')})}
 SCENES.inner={dark:true,name:'나의 내면',bg:inner,h:H,spawn:[160,166],
-  spots:[{id:'leave',x:160,y:42,label:'이곳에서 나가기'}].concat(MEM_DOORS.map(d=>({id:d.id,x:d.x<W/2?40:280,y:d.y+22,label:'회상하기'}))),
+  spots:[{id:'leave',x:160,y:42,label:'이곳에서 나가기'}].concat(MEM_DOORS.map(d=>({id:d.id,x:d.x<W/2?40:280,y:d.y+22,label:MEM_NAME[d.id]}))),
   solid:[[0,0,W,38],[0,0,30,H],[W-30,0,30,H],[0,H-4,W,4]].concat(LAVA.map(([x,y,rx,ry])=>[x-rx-2,y-ry-2,rx*2+4,ry*2+4])),
   draw:(t,dt)=>drawInner(t,dt)};
 
@@ -631,11 +635,11 @@ function drawSwordIcon(c,x,y,s){
   rect(c,x+5*s,y,2*s,14*s,'#e8eef6');rect(c,x+6*s,y,1*s,13*s,'#ffffff');rect(c,x+5*s,y,2*s,1*s,'#cfd8e3');
   rect(c,x+1*s,y+14*s,10*s,2*s,'#c9993f');rect(c,x+5*s,y+16*s,2*s,4*s,'#6b4423');rect(c,x+4*s,y+20*s,4*s,2*s,'#c9993f');
 }
-SCENES.sword={dark:true,name:'첫 번째 회상의 끝',bg:swordc,h:H,spawn:[160,166],
+SCENES.sword={dark:true,name:'첫 번째 내면의 끝',bg:swordc,h:H,spawn:[160,166],
   spots:[{id:'chest',x:160,y:116,label:'상자 열기',when:()=>!S.chestOpen},{id:'swordExit',x:160,y:42,label:'나의 내면으로'}],
   solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
   draw:(t,dt)=>drawSwordRoom(t,dt,'sword')};
-SCENES.heart={dark:true,name:'두 번째 회상의 끝',bg:heartc,h:H,spawn:[160,166],
+SCENES.heart={dark:true,name:'두 번째 내면의 끝',bg:heartc,h:H,spawn:[160,166],
   spots:[{id:'chest2',x:160,y:116,label:'상자 열기',when:()=>!S.chest2Open},{id:'heartExit',x:160,y:42,label:'나의 내면으로'}],
   solid:[[0,0,W,36],[0,0,80,H],[240,0,80,H],[0,H-4,W,4],[146,82,28,22]],
   draw:(t,dt)=>drawSwordRoom(t,dt,'heart')};
@@ -873,6 +877,7 @@ const MEM_VIDEO={mem2:'memory1.mp4',mem1:'memory2.mp4'};
 let memId=null;
 function playMemory(id){
   memId=id;S.mode='memory';if(!S.memSeen.includes(id))S.memSeen.push(id);
+  document.querySelector('#memv .tag').textContent=MEM_NAME[id]||'회상';
   ['hud','place','prompt'].forEach(i=>$(i).classList.add('hide'));
   const f=$('fade');f.style.background='#fff3d6';f.style.opacity=1;
   const v=$('memvid');v.src=MEM_VIDEO[id];v.load();
@@ -972,7 +977,7 @@ function drawAttack(dt){
 const HEART=['.RR.RR.','RWRRRRR','RRRRRRR','RRRRRRR','.RRRRR.','..RRR..','...R...'];
 function renderHearts(){
   const el=$('hearts');el.innerHTML='';
-  for(let i=0;i<5;i++){
+  for(let i=0;i<S.maxHp;i++){
     const c=document.createElement('canvas');c.width=9;c.height=9;const x=c.getContext('2d');
     const full=i<S.hp;
     sprite(x,HEART,full?{R:'#e4374b',W:'#ffb3bd'}:{R:'#3a2a30',W:'#3a2a30'},1,1);
@@ -1013,18 +1018,20 @@ function interact(id){
   }else if(id==='deep'){
     goScene('inner',null,'up');
   }else if(id==='leave'){
-    if((S.memDone||[]).length<4)toast('회상 4개를 모두 마쳐야 나갈 수 있다',2200);
+    if((S.memDone||[]).length<4)toast('네 개의 내면을 모두 마쳐야 나갈 수 있다',2200);
     else toast('(보스전 준비 중)',2000);
+  }else if(MEM_NAME[id]&&memLockedBy(id)){
+    toast(MEM_NAME[memLockedBy(id)]+'을 먼저 마쳐야 한다',2200);
   }else if(MEM_VIDEO[id]){
     playMemory(id);
   }else if(/^mem[1-4]$/.test(id)){
-    toast('(회상 장면 준비 중)',2000);
+    toast('('+MEM_NAME[id]+' 준비 중)',2000);
   }else if(id==='chest'){
     S.chestOpen=true;chestT=0;
     setTimeout(()=>{S.weapons=['sword'];if(!S.memDone.includes('mem2'))S.memDone.push('mem2');renderWeap();toast('<em>획득</em>검',2200)},900);
   }else if(id==='chest2'){
     S.chest2Open=true;chestT=0;
-    setTimeout(()=>{S.hp=Math.min(5,S.hp+1);renderHearts();if(!S.memDone.includes('mem1'))S.memDone.push('mem1');toast('<em>획득</em>하트 1',2200)},900);
+    setTimeout(()=>{S.maxHp+=1;S.hp=Math.min(S.maxHp,S.hp+1);renderHearts();if(!S.memDone.includes('mem1'))S.memDone.push('mem1');toast('<em>획득</em>하트 1 · 최대 체력 +1',2400)},900);
   }else if(id==='heartExit'){
     const d=MEM_DOORS.find(d=>d.id==='mem1');goScene('inner',[40,d.y+22],'right');
   }else if(id==='swordExit'){
@@ -1106,7 +1113,7 @@ addEventListener('blur',()=>{keyOrder.length=0;for(const k in keys)keys[k]=false
 $('start').onclick=()=>{$('title').classList.add('hide');['hud','place'].forEach(i=>$(i).classList.remove('hide'));S.mode='play'};
 $('retry').onclick=e=>{
   e.stopPropagation();
-  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false,gauge:0,hp:5});
+  Object.assign(S,{mode:'title',talked:false,quests:[],money:50000,pick:null,bought:false,given:false,holding:false,gotNote:false,noteClosed:false,noteRead:false,memDone:[],memSeen:[],weapons:[],quizLight:0,shadowOn:false,chestOpen:false,chest2Open:false,gauge:0,hp:5,maxHp:5});
   renderHearts();
   CUT=null;ENG=null;P.lying=false;
   $('note').classList.add('hide');
@@ -1161,7 +1168,7 @@ function frame(now){
   // 상호작용 안내
   const pr=$('prompt');
   if(near&&S.mode==='play'){
-    pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':MEM_VIDEO[near.id]&&S.memSeen.includes(near.id)?'회상 다시하기':near.label);
+    pr.innerHTML='<b>H</b>'+(near.id==='grandpa'&&S.bought&&!S.given?'꽃 드리기':MEM_NAME[near.id]&&S.memSeen.includes(near.id)?MEM_NAME[near.id]+' 다시하기':near.label);
     const below=P.y-camY<48;
     pr.style.left=(P.x/W*100)+'%';pr.style.top=((below?P.y+3-camY:P.y-18-camY)/H*100)+'%';
     pr.style.transform=below?'translate(-50%,0)':'translate(-50%,-100%)';
