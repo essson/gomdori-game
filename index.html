@@ -892,7 +892,7 @@ function attackCells(){ // 앞 1칸, 바라보는 방향의 가로로 3칸
 }
 function attack(){
   if(!S.weapons.includes('sword')||atkCD>0)return;
-  ATK={t:0,dir:P.dir,cells:attackCells()};atkCD=.35;
+  ATK={t:0,dir:P.dir,cells:attackCells()};atkCD=.7;
   S.gauge=Math.min(5,(S.gauge||0)+1);renderWeap(); // 5번이면 가득 (강화 공격은 나중에)
 }
 function drawAttack(dt){
